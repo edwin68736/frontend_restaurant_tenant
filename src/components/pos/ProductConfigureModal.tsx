@@ -18,6 +18,7 @@ import {
   calcComboUnitPrice,
   componentsToSelections,
   defaultComboPicks,
+  skipSoldOutPicks,
   productIsCombo,
   resolveComboComponents,
   validateComboPicks,
@@ -87,6 +88,7 @@ export function ProductConfigureModal({
   const degradedRef = useRef(false)
   const loadGenRef = useRef(0)
   const loadedProductIdRef = useRef<number | null>(null)
+  const comboTouchedRef = useRef(false)
   const onConfirmRef = useRef(onConfirm)
   const onCloseRef = useRef(onClose)
   onConfirmRef.current = onConfirm
@@ -110,6 +112,7 @@ export function ProductConfigureModal({
       return
     }
     const gen = ++loadGenRef.current
+    comboTouchedRef.current = false
     setOptionsLoaded(false)
     setLoading(true)
     setModifierGroupIds([])
@@ -182,6 +185,14 @@ export function ProductConfigureModal({
     () => (isCombo ? resolveComboComponents(comboGroups, comboPicks) : []),
     [isCombo, comboGroups, comboPicks],
   )
+
+  // La disponibilidad llega después de abrir: la preselección no puede quedarse en una opción agotada.
+  useEffect(() => {
+    if (comboTouchedRef.current || comboGroups.length === 0) return
+    setComboPicks((prev) =>
+      skipSoldOutPicks(comboGroups, prev, (id, quantity) => comboOptionState(availability, cart, id, quantity).soldOut),
+    )
+  }, [availability, cart, comboGroups])
 
   useEffect(() => {
     if (!productWithPres || productId == null || loadedProductIdRef.current !== productId) return
@@ -385,6 +396,7 @@ export function ProductConfigureModal({
                               title={state.soldOut ? state.heldBy : undefined}
                               onClick={() => {
                                 if (isFixed) return
+                                comboTouchedRef.current = true
                                 setComboPicks((prev) => {
                                   const qty = item.default_quantity || 1
                                   if (isSingle) {

@@ -1,3 +1,4 @@
+import { skipSoldOutPicks } from '@/utils/comboCart'
 import { describe, expect, it } from 'vitest'
 import type { Product } from '@/services/products.service'
 import {
@@ -194,5 +195,21 @@ describe('mensajes de faltantes', () => {
       ]),
     ).toEqual(['A', 'B'])
     expect(shortageMessages([{ ok: true, shortages: [] }, null])).toEqual([])
+  })
+})
+
+describe('preselección de combo', () => {
+  const groups = [
+    { id: 1, name: 'Bebida', selection_type: 'single', items: [{ product_id: 10, default_quantity: 1 }, { product_id: 11, default_quantity: 1 }] },
+  ] as never
+  const picks = { 1: [{ product_id: 10, quantity: 1 }] }
+
+  it('pasa a la opción que sí hay', () => {
+    expect(skipSoldOutPicks(groups, picks, (id) => id === 10)[1]).toEqual([{ product_id: 11, quantity: 1 }])
+  })
+
+  it('no cambia nada si la elegida alcanza o si no queda ninguna', () => {
+    expect(skipSoldOutPicks(groups, picks, () => false)).toBe(picks)
+    expect(skipSoldOutPicks(groups, picks, () => true)).toBe(picks)
   })
 })

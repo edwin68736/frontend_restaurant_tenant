@@ -56,6 +56,32 @@ export function defaultComboPicks(groups: ComboGroup[]): ComboPicks {
 }
 
 /**
+ * Quita de la preselección lo agotado: en «una opción» pasa a la primera que sí hay; en «varias» la desmarca. Los fijos no se tocan.
+ * Devuelve el mismo objeto si no hubo cambios.
+ */
+export function skipSoldOutPicks(
+  groups: ComboGroup[],
+  picks: ComboPicks,
+  isSoldOut: (productId: number, quantity: number) => boolean,
+): ComboPicks {
+  let next = picks
+  for (const g of groups) {
+    const id = g.id ?? 0
+    if (!id || g.selection_type === 'fixed') continue
+    const chosen = picks[id] ?? []
+    let kept = chosen.filter((c) => !isSoldOut(c.product_id, c.quantity))
+    if (kept.length === chosen.length) continue
+    if (g.selection_type === 'single') {
+      const free = g.items.find((it) => !isSoldOut(it.product_id, it.default_quantity || 1))
+      if (!free) continue
+      kept = [{ product_id: free.product_id, quantity: free.default_quantity || 1 }]
+    }
+    next = { ...next, [id]: kept }
+  }
+  return next
+}
+
+/**
  * Valida la elección con las mismas reglas que el backend (resolveComboGroupSelection).
  * Devuelve el primer error legible, o null si es válida.
  */
