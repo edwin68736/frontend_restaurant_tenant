@@ -25,7 +25,13 @@ import {
 } from '@/utils/comboCart'
 import { formatSoles } from '@/utils/format'
 import { formatAmountDisplay } from '@/utils/money'
-import type { CatalogCartLine } from '@/utils/posCart'
+import type { CatalogCartLine, PosCartLine } from '@/utils/posCart'
+import {
+  comboOptionState,
+  maxLineQuantity,
+  presentationState,
+  type AvailabilityMap,
+} from '@/utils/availability'
 import { createCatalogCartLine } from '@/utils/posCart'
 import type { CartModifierEntry } from '@/types/productModifiers'
 import {
@@ -48,9 +54,22 @@ type Props = {
   onConfirm: (line: CatalogCartLine) => void
   /** Platos que descuentan insumos: su presentación muestra porciones y no se bloquea por stock propio. */
   recipeStock?: Availability | null
+  /** Disponibilidad y carrito: presentaciones y opciones sin stock quedan deshabilitadas. */
+  availability: AvailabilityMap
+  cart: PosCartLine[]
+  /** Consulta la disponibilidad del producto y de los componentes del combo. */
+  onLoadAvailability: (productIds: number[]) => void
 }
 
-export function ProductConfigureModal({ product, onClose, onConfirm, recipeStock = null }: Props) {
+export function ProductConfigureModal({
+  product,
+  onClose,
+  onConfirm,
+  recipeStock = null,
+  availability,
+  cart,
+  onLoadAvailability,
+}: Props) {
   const [loading, setLoading] = useState(false)
   const [optionsLoaded, setOptionsLoaded] = useState(false)
   const [modifierGroupIds, setModifierGroupIds] = useState<number[]>([])
@@ -113,6 +132,7 @@ export function ProductConfigureModal({ product, onClose, onConfirm, recipeStock
         setAllGroups(groups ?? [])
         setComboGroups(combos)
         setComboPicks(defaultComboPicks(combos))
+        onLoadAvailability([productId, ...combos.flatMap((g) => g.items.map((i) => i.product_id))])
         const auto: CartModifierEntry[] = []
         if (pres.length === 1) {
           auto.push(selectionFromProductPresentation(pres[0]))
@@ -250,32 +270,40 @@ export function ProductConfigureModal({ product, onClose, onConfirm, recipeStock
     const chosen = selected.find((m) => m.type === 'variant')
     const byRecipe =
       !!chosen && !!product && presentationPortions(recipeStock, product.id, Number(chosen.option_id)) !== undefined
-    if (chosen && !byRecipe) {
+    const chosenState =
+      chosen && product ? presentationState(availability, cart, product.id, Number(chosen.option_id)) : null
+    if (chosen && (chosenState ? chosenState.soldOut : !byRecipe)) {
       const stock = presentationStock[Number(chosen.option_id)]
-      if (stock !== undefined && stock <= 0) {
+      if (chosenState || (stock !== undefined && stock <= 0)) {
         toast.error(`«${chosen.option_name}» está agotada en esta sucursal`)
         return
       }
     }
+    // Tope guardado en la línea solo si no hay disponibilidad del servidor (que ya lo cubre).
+    const chosenStock =
+      chosen && !byRecipe && !availability[productId] ? presentationStock[Number(chosen.option_id)] : undefined
+    const line = createCatalogCartLine(productWithPres, {
+      quantity: 1,
+      notes: kitchenNote,
+      modifiers: selected,
+      base_price: basePrice,
+      ...(chosenStock !== undefined ? { stock_limit: chosenStock } : {}),
+      ...(isCombo
+        ? {
+            combo: {
+              selections: componentsToSelections(comboGroups, comboComponents),
+              components: comboComponents,
+            },
+          }
+        : {}),
+    })
+    const limit = maxLineQuantity(availability, cart, line)
+    if (limit.max !== null && limit.max <= 0) {
+      toast.error(`No hay stock suficiente de «${limit.name}»`)
+      return
+    }
     degradedRef.current = true
-    const chosenStock = chosen && !byRecipe ? presentationStock[Number(chosen.option_id)] : undefined
-    onConfirmRef.current(
-      createCatalogCartLine(productWithPres, {
-        quantity: 1,
-        notes: kitchenNote,
-        modifiers: selected,
-        base_price: basePrice,
-        ...(chosenStock !== undefined ? { stock_limit: chosenStock } : {}),
-        ...(isCombo
-          ? {
-              combo: {
-                selections: componentsToSelections(comboGroups, comboComponents),
-                components: comboComponents,
-              },
-            }
-          : {}),
-      }),
-    )
+    onConfirmRef.current(line)
     onCloseRef.current()
   }
 
@@ -346,11 +374,15 @@ export function ProductConfigureModal({ product, onClose, onConfirm, recipeStock
                           const picked = chosen.some((c) => c.product_id === item.product_id)
                           const extra = Number(item.extra_price) || 0
                           const pick = chosen.find((c) => c.product_id === item.product_id)
+                          const state = comboOptionState(availability, cart, item.product_id, item.default_quantity || 1)
+                          // Una opción ya marcada se puede desmarcar aunque se haya agotado.
+                          const blocked = state.soldOut && !picked
                           return (
                             <button
                               key={item.product_id}
                               type="button"
-                              disabled={isFixed}
+                              disabled={isFixed || blocked}
+                              title={state.soldOut ? state.heldBy : undefined}
                               onClick={() => {
                                 if (isFixed) return
                                 setComboPicks((prev) => {
@@ -367,11 +399,13 @@ export function ProductConfigureModal({ product, onClose, onConfirm, recipeStock
                               }}
                               className={clsx(
                                 'px-3 py-2 rounded-lg border-2 text-sm font-medium transition text-left',
-                                isFixed
-                                  ? 'border-amber-300 bg-white text-stone-700 cursor-default'
-                                  : picked
-                                    ? 'border-amber-500 bg-amber-500 text-white'
-                                    : 'border-stone-200 bg-white text-stone-700 hover:border-amber-300',
+                                blocked
+                                  ? 'border-stone-200 bg-stone-100 text-stone-400 cursor-not-allowed'
+                                  : isFixed
+                                    ? 'border-amber-300 bg-white text-stone-700 cursor-default'
+                                    : picked
+                                      ? 'border-amber-500 bg-amber-500 text-white'
+                                      : 'border-stone-200 bg-white text-stone-700 hover:border-amber-300',
                               )}
                             >
                               <span>
@@ -386,6 +420,9 @@ export function ProductConfigureModal({ product, onClose, onConfirm, recipeStock
                               {g.allow_quantity && pick && pick.quantity > 1 ? (
                                 <span className="ml-1 text-xs opacity-80">({pick.quantity})</span>
                               ) : null}
+                              {state.soldOut ? (
+                                <span className="block text-[10px] font-semibold text-red-500">Agotado</span>
+                              ) : null}
                             </button>
                           )
                         })}
@@ -395,7 +432,11 @@ export function ProductConfigureModal({ product, onClose, onConfirm, recipeStock
                           {chosen.map((c) => {
                             const item = g.items.find((it) => it.product_id === c.product_id)
                             if (!item) return null
-                            const max = item.max_quantity > 0 ? item.max_quantity : 99
+                            const { remaining } = comboOptionState(availability, cart, c.product_id, c.quantity)
+                            const max = Math.min(
+                              item.max_quantity > 0 ? item.max_quantity : 99,
+                              remaining === null ? 99 : Math.max(1, Math.floor(remaining)),
+                            )
                             return (
                               <div key={c.product_id} className="flex items-center justify-between gap-2">
                                 <span className="text-xs text-stone-700 truncate">{item.product_name}</span>
@@ -467,13 +508,28 @@ export function ProductConfigureModal({ product, onClose, onConfirm, recipeStock
                       const salePrice = Number(pres.sale_price) || 0
                       const portions =
                         pres.id && product ? presentationPortions(recipeStock, product.id, pres.id) : undefined
-                      const stock = portions === undefined && pres.id ? presentationStock[pres.id] : undefined
-                      const soldOut = stock !== undefined && stock <= 0
+                      const state =
+                        pres.id && product ? presentationState(availability, cart, product.id, pres.id) : null
+                      // La cifra de stock solo la ve quien ya podía (presentationStock se llena con ese permiso).
+                      const ownStock = pres.id ? presentationStock[pres.id] : undefined
+                      let stock = portions === undefined ? ownStock : undefined
+                      let shownPortions = portions
+                      if (state && state.remaining !== null) {
+                        if (state.recipe) {
+                          shownPortions = Math.floor(state.remaining)
+                          stock = undefined
+                        } else {
+                          stock = ownStock === undefined ? undefined : state.remaining
+                          shownPortions = undefined
+                        }
+                      }
+                      const soldOut = state ? state.soldOut : stock !== undefined && stock <= 0
                       return (
                         <button
                           key={pres.id ?? pres.name}
                           type="button"
                           disabled={soldOut}
+                          title={soldOut ? state?.heldBy : undefined}
                           onClick={() =>
                             setSelected((prev) => [
                               ...prev.filter((s) => s.type !== 'variant'),
@@ -494,22 +550,22 @@ export function ProductConfigureModal({ product, onClose, onConfirm, recipeStock
                               S/ {formatAmountDisplay(salePrice)}
                             </span>
                           ) : null}
-                          {portions != null ? (
+                          {shownPortions != null && !soldOut ? (
                             <span
                               className={`block text-[10px] font-semibold tabular-nums ${
-                                portions === 0 ? 'text-red-500' : active ? 'text-sky-100' : 'text-stone-500'
+                                shownPortions === 0 ? 'text-red-500' : active ? 'text-sky-100' : 'text-stone-500'
                               }`}
                             >
-                              Porciones: {portions}
+                              Porciones: {shownPortions}
                             </span>
                           ) : null}
-                          {stock !== undefined ? (
+                          {soldOut || stock !== undefined ? (
                             <span
                               className={`block text-[10px] font-semibold tabular-nums ${
                                 soldOut ? 'text-red-500' : active ? 'text-sky-100' : 'text-stone-500'
                               }`}
                             >
-                              {soldOut ? 'Agotado' : `Stock: ${formatAmountDisplay(stock).replace(/\.00$/, '')}`}
+                              {soldOut ? 'Agotado' : `Stock: ${formatAmountDisplay(stock ?? 0).replace(/\.00$/, '')}`}
                             </span>
                           ) : null}
                         </button>

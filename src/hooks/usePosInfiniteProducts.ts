@@ -31,6 +31,8 @@ export function usePosInfiniteProducts({
   const [loadingMore, setLoadingMore] = useState(false)
   const [refreshNonce, setRefreshNonce] = useState(0)
   const [stockByProductId, setStockByProductId] = useState<Record<string, number>>({})
+  /** true cuando el usuario puede consultar cifras de stock (stock-summary responde). */
+  const [canSeeStock, setCanSeeStock] = useState(false)
 
   const search = useDebouncedSearch()
   const requestIdRef = useRef(0)
@@ -133,9 +135,12 @@ export function usePosInfiniteProducts({
       .then((data) => {
         if (cancelled) return
         for (const id of ids) fetchedStockIdsRef.current.add(id)
+        setCanSeeStock(true)
         setStockByProductId((prev) => ({ ...prev, ...data }))
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!cancelled) setCanSeeStock(false)
+      })
     return () => {
       cancelled = true
     }
@@ -160,6 +165,7 @@ export function usePosInfiniteProducts({
     loadingMore,
     isSearching,
     stockByProductId,
+    canSeeStock,
     loadMore,
     refresh,
     search,

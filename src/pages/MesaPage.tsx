@@ -9,6 +9,8 @@ import { SupplyShortageNotice } from '@/components/pos/SupplyShortageNotice'
 import { useRecipeStock } from '@/hooks/useRecipeStock'
 import { useSupplyCheck } from '@/hooks/useSupplyCheck'
 import { cardPortions } from '@/utils/recipeStock'
+import { useStockAvailability, useStockLimitedCart, verifyCartStock } from '@/hooks/useStockAvailability'
+import { cardStock, cartProductIds } from '@/utils/availability'
 import { PosProductGridCard } from '@/components/pos/PosProductGridCard'
 import { PosProductListRow } from '@/components/pos/PosProductListRow'
 import { PosProductViewModeToggle } from '@/components/pos/PosProductViewModeToggle'
@@ -55,7 +57,6 @@ import {
   type KitchenRound,
 } from '@/utils/posOrderHelpers'
 import {
-  appendCatalogLine,
   applyCatalogLineUnitPrice,
   buildCatalogConfigureKey,
   cartLineHasMissingPrice,
@@ -283,6 +284,7 @@ export default function MesaPage() {
     loadingMore: productsLoadingMore,
     isSearching: productsSearching,
     stockByProductId,
+    canSeeStock,
     loadMore: loadMoreProducts,
     search: productSearch,
   } = usePosInfiniteProducts({
@@ -300,6 +302,23 @@ export default function MesaPage() {
   // Descuento de insumos: porciones en las tarjetas y aviso bajo el pedido (solo si el negocio lo tiene encendido).
   const { availability: recipeStock, refresh: refreshRecipeStock } = useRecipeStock(activeBranchId)
   const supplyCheck = useSupplyCheck(!!recipeStock?.active, cart, id || null, activeBranchId)
+
+  // Disponibilidad: lo que no hay no se puede agregar (ver utils/availability).
+  const availabilityIds = useMemo(
+    () => [...new Set([...products.map((p) => p.id), ...cartProductIds(cart)])],
+    [products, cart],
+  )
+  const {
+    availability,
+    getMap: getAvailability,
+    load: loadAvailability,
+    refresh: refreshAvailability,
+  } = useStockAvailability(activeBranchId, availabilityIds)
+  const { addLine, limitQuantity } = useStockLimitedCart(cart, setCart, getAvailability)
+  const refreshStock = () => {
+    refreshAvailability()
+    refreshRecipeStock()
+  }
 
   useEffect(() => {
     const root = productsScrollRef.current
@@ -335,26 +354,27 @@ export default function MesaPage() {
 
   const addToCart = useCallback(
     (p: Product, sourceEl?: HTMLElement) => {
-      if (configuringRef.current) return
+      if (configuringRef.current) return false
+      if (getAvailability()[p.id]?.sellable === false) {
+        toast.warning(`«${p.name}» sin stock`)
+        return false
+      }
       if (productNeedsConfiguration(p)) {
         configuringRef.current = true
         cancelFlyAnimations()
         configureFlySourceRef.current = sourceEl
         setConfigureProduct(p)
-        return
+        return true
       }
       const imageUrl = getProductImageUrl(p.image_url)
       const line = createCatalogCartLine(p, { quantity: 1, notes: '' })
-      let merged = false
-      setCart((c) => {
-        const result = appendCatalogLine(c, line)
-        merged = result.merged
-        return result.cart
-      })
-      if (!merged && sourceEl) flyToCart(sourceEl, imageUrl)
+      const added = addLine(line)
+      if (!added) return false
+      if (!added.merged && sourceEl) flyToCart(sourceEl, imageUrl)
       playCartAddSound()
+      return true
     },
-    [flyToCart, cancelFlyAnimations],
+    [flyToCart, cancelFlyAnimations, addLine, getAvailability],
   )
 
   const onConfiguredProduct = useCallback(
@@ -364,19 +384,12 @@ export default function MesaPage() {
       configuringRef.current = false
       setConfigureProduct(null)
       const imageUrl = getProductImageUrl(line.product.image_url)
-      let merged = false
-      let capped = false
-      setCart((c) => {
-        const result = appendCatalogLine(c, line)
-        merged = result.merged
-        capped = !!result.capped
-        return result.cart
-      })
-      if (capped) toast.warning(`Stock máximo de «${line.product.name}»: ${line.stock_limit}`)
-      if (!merged && source) flyToCart(source, imageUrl)
+      const added = addLine(line)
+      if (!added) return
+      if (!added.merged && source) flyToCart(source, imageUrl)
       playCartAddSound()
     },
-    [flyToCart],
+    [flyToCart, addLine],
   )
 
   const clearPendingCart = useCallback(() => {
@@ -394,12 +407,7 @@ export default function MesaPage() {
       playCartRemoveSound()
       setCart((c) => c.filter((_, i) => i !== index))
     } else {
-      // Líneas con tope de stock (presentación con stock controlado): no pasar de lo disponible.
-      const target = cart[index]
-      if (target && target.kind === 'catalog' && target.stock_limit !== undefined && qty > target.stock_limit) {
-        toast.warning(`Stock máximo de «${target.product.name}»: ${target.stock_limit}`)
-        qty = Math.max(1, target.stock_limit)
-      }
+      qty = limitQuantity(index, qty)
       setCart((c) => c.map((x, i) => (i === index ? { ...x, quantity: qty } : x)))
     }
   }
@@ -512,6 +520,25 @@ export default function MesaPage() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Revisa el carrito')
       return null
+    }
+  }
+
+  /** Antes de cobrar o de la precuenta (incluye el carrito sin enviar). */
+  const stockAllowsBilling = async (): Promise<boolean> => {
+    const items = resolveOrderItems()
+    if (!items) return false
+    const ok = await verifyCartStock({ branchId: activeBranchId, sessionId: id, items })
+    if (!ok) refreshStock()
+    return ok
+  }
+  const checkingStockRef = useRef(false)
+  const checkStockThen = async (next: () => void) => {
+    if (checkingStockRef.current) return
+    checkingStockRef.current = true
+    try {
+      if (await stockAllowsBilling()) next()
+    } finally {
+      checkingStockRef.current = false
     }
   }
 
@@ -674,6 +701,7 @@ export default function MesaPage() {
     } catch (e: unknown) {
       toast.error((e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Error')
     } finally {
+      refreshStock()
       setAdding(false)
     }
   }
@@ -771,7 +799,6 @@ export default function MesaPage() {
         })),
       })
       toast.success(willCloseSession ? 'Venta generada. Mesa cerrada.' : 'Cobro parcial registrado. La mesa sigue abierta.')
-      refreshRecipeStock()
       setCheckoutOpen(false)
       setSplitSelection(null)
       setReceiptClosesTable(willCloseSession)
@@ -802,6 +829,7 @@ export default function MesaPage() {
     } catch (e: unknown) {
       toast.error(checkoutErrorMessage(e), { duration: 8000 })
     } finally {
+      refreshStock()
       setAdding(false)
     }
   }
@@ -864,6 +892,8 @@ export default function MesaPage() {
     try {
       let sessionForBill = s
       if (cart.length > 0) {
+        // Se revisa todo antes de enviar: la comanda no debe quedar en cocina si el cobro no alcanza.
+        if (!(await stockAllowsBilling())) return
         const items = resolveOrderItems()
         if (!items) return
         const orderRes = await restaurantService.addOrder(id, { items })
@@ -957,6 +987,7 @@ export default function MesaPage() {
     } catch (e: unknown) {
       toast.error(checkoutErrorMessage(e), { duration: 8000 })
     } finally {
+      refreshStock()
       setAdding(false)
     }
   }
@@ -996,15 +1027,20 @@ export default function MesaPage() {
     }
   }
 
-  const openPrecuenta = () => {
-    setPrecuentaOpen(true)
-    if (!isAutoPrintEnabled('precuenta')) return
-    void printPrecuenta()
-  }
+  const openPrecuenta = () =>
+    checkStockThen(() => {
+      setPrecuentaOpen(true)
+      if (!isAutoPrintEnabled('precuenta')) return
+      void printPrecuenta()
+    })
 
   const openCheckout = () => {
     if (branchSeriesMissing) return
     if (!canGenerarVenta) return
+    void checkStockThen(showCheckout)
+  }
+
+  const showCheckout = () => {
     setSplitSelection(null)
     setApplyServiceCharge(true)
     applyCheckoutDefaults()
@@ -1065,6 +1101,7 @@ export default function MesaPage() {
       setAnulComanda(null)
       setAnulReason('')
       setAnulPin('')
+      refreshStock()
       load({ silent: true })
     } catch (e: unknown) {
       toast.error((e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Error')
@@ -1149,7 +1186,7 @@ export default function MesaPage() {
             </button>
             <button
               type="button"
-              onClick={openPrecuenta}
+              onClick={() => void openPrecuenta()}
               disabled={totalToPay <= 0}
               className="inline-flex items-center justify-center gap-1 py-2 border border-rest-400 text-rest-700 rounded-xl text-xs font-medium hover:bg-rest-50 disabled:opacity-50"
             >
@@ -1340,8 +1377,14 @@ export default function MesaPage() {
                 }
                 const props = {
                   product: p,
-                  stockQuantity: stockByProductId[String(p.id)],
-                  recipePortions: cardPortions(recipeStock, p.id),
+                  stock: cardStock({
+                    product: p,
+                    entry: availability[p.id],
+                    cart,
+                    stockQuantity: stockByProductId[String(p.id)],
+                    recipePortions: cardPortions(recipeStock, p.id),
+                    canSeeStock,
+                  }),
                   onClick: onPick,
                 }
                 return productViewMode === 'list' ? (
@@ -1891,6 +1934,7 @@ export default function MesaPage() {
                 : `${res.data?.cancelled_count ?? 0} ítems anulados`,
             )
             setVoidComandasTarget(null)
+            refreshStock()
             load({ silent: true })
           } catch (e: unknown) {
             toast.error((e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Error al anular')
@@ -2016,6 +2060,9 @@ export default function MesaPage() {
         }}
         onConfirm={onConfiguredProduct}
         recipeStock={recipeStock}
+        availability={availability}
+        cart={cart}
+        onLoadAvailability={(ids) => void loadAvailability(ids)}
       />
     </div>
   )

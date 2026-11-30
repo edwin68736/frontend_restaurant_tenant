@@ -2,13 +2,12 @@ import { Plus, UtensilsCrossed } from 'lucide-react'
 import type { Product } from '@/services/products.service'
 import { getProductImageUrl } from '@/services/products.service'
 import { formatSoles } from '@/utils/format'
-import { formatAmountDisplay } from '@/utils/money'
+import type { CardStock } from '@/utils/availability'
 
 type Props = {
   product: Product
-  stockQuantity?: number
-  /** Solo si el plato descuenta insumos (ver utils/recipeStock): reemplaza a su stock. */
-  recipePortions?: number | null
+  /** Ver utils/availability.cardStock. */
+  stock: CardStock
   onClick: (e: React.MouseEvent<HTMLButtonElement>) => void
 }
 
@@ -17,15 +16,16 @@ type Props = {
  * verde. Cambia la disposición (miniatura + nombre + precio en una línea), no el lenguaje
  * visual, para que alternar vista no se sienta otra app.
  */
-export function PosProductListRow({ product, stockQuantity, recipePortions, onClick }: Props) {
+export function PosProductListRow({ product, stock, onClick }: Props) {
   const imgUrl = getProductImageUrl(product.image_url)
-  const showStock = recipePortions === undefined && Boolean(product.manage_stock)
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-stone-100/90 bg-white p-2 text-left shadow-[0_2px_10px_rgba(15,23,42,0.1)] transition-all duration-200 hover:border-stone-200 hover:shadow-[0_4px_16px_rgba(15,23,42,0.14)] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 active:scale-[0.99]"
+      disabled={stock.soldOut}
+      title={stock.heldBy}
+      className="group flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-stone-100/90 bg-white p-2 text-left shadow-[0_2px_10px_rgba(15,23,42,0.1)] transition-all duration-200 hover:border-stone-200 hover:shadow-[0_4px_16px_rgba(15,23,42,0.14)] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
     >
       <div
         data-product-visual
@@ -48,16 +48,12 @@ export function PosProductListRow({ product, stockQuantity, recipePortions, onCl
 
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-sm font-bold leading-snug text-stone-900">{product.name}</p>
-        {recipePortions != null && (
-          <p className={`mt-0.5 text-[11px] ${recipePortions === 0 ? 'font-semibold text-red-600' : 'text-stone-400'}`}>
-            Porciones: {recipePortions}
+        {stock.label && (
+          <p className={`mt-0.5 text-[11px] ${stock.alert ? 'font-semibold text-red-600' : 'text-stone-400'}`}>
+            {stock.label}
           </p>
         )}
-        {showStock && (
-          <p className="mt-0.5 text-[11px] text-stone-400">
-            Stock: {stockQuantity !== undefined ? formatAmountDisplay(stockQuantity) : '—'}
-          </p>
-        )}
+        {stock.heldBy && <p className="line-clamp-1 text-[10px] text-stone-500">{stock.heldBy}</p>}
       </div>
 
       <span className="shrink-0 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold leading-tight text-white shadow-md">

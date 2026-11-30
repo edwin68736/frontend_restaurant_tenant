@@ -21,6 +21,8 @@ import { SupplyShortageNotice } from '@/components/pos/SupplyShortageNotice'
 import { useRecipeStock } from '@/hooks/useRecipeStock'
 import { useSupplyCheck } from '@/hooks/useSupplyCheck'
 import { cardPortions } from '@/utils/recipeStock'
+import { useStockAvailability, useStockLimitedCart, verifyCartStock } from '@/hooks/useStockAvailability'
+import { cardStock, cartProductIds } from '@/utils/availability'
 import { PosProductGridCard } from '@/components/pos/PosProductGridCard'
 import { PosProductListRow } from '@/components/pos/PosProductListRow'
 import { PosProductViewModeToggle } from '@/components/pos/PosProductViewModeToggle'
@@ -69,7 +71,6 @@ import { PosBarcodeScannerModal } from '@/components/pos/PosBarcodeScannerModal'
 import { cartToOrderItems, collectCheckoutLineTaxTotals, comandaLineTotal, countCancellableComandas, formatPrecuentaIssueDate, getActiveKitchenRounds, getOrderRoundHistory, precuentaApiLineToPrintItem, type KitchenRound } from '@/utils/posOrderHelpers'
 import { printAllKitchenRounds, printKitchenRound } from '@/utils/kitchenPrint'
 import {
-  appendCatalogLine,
   applyCatalogLineUnitPrice,
   buildCatalogConfigureKey,
   cartLineHasMissingPrice,
@@ -370,6 +371,7 @@ export default function POSPage() {
     loadingMore: productsLoadingMore,
     isSearching: productsSearching,
     stockByProductId,
+    canSeeStock,
     loadMore: loadMoreProducts,
     refresh: refreshProducts,
     search: productSearch,
@@ -391,6 +393,23 @@ export default function POSPage() {
   // Descuento de insumos: porciones en las tarjetas y aviso bajo el carrito (solo si el negocio lo tiene encendido).
   const { availability: recipeStock, refresh: refreshRecipeStock } = useRecipeStock(activeBranchId)
   const supplyCheck = useSupplyCheck(!!recipeStock?.active, cart, activeSessionId, activeBranchId)
+
+  // Disponibilidad: lo que no hay no se puede agregar (ver utils/availability).
+  const availabilityIds = useMemo(
+    () => [...new Set([...products.map((p) => p.id), ...cartProductIds(cart)])],
+    [products, cart],
+  )
+  const {
+    availability,
+    getMap: getAvailability,
+    load: loadAvailability,
+    refresh: refreshAvailability,
+  } = useStockAvailability(activeBranchId, availabilityIds)
+  const { addLine, limitQuantity } = useStockLimitedCart(cart, setCart, getAvailability)
+  const refreshStock = () => {
+    refreshAvailability()
+    refreshRecipeStock()
+  }
 
   useEffect(() => {
     const root = productsScrollRef.current
@@ -868,7 +887,7 @@ export default function POSPage() {
           </button>
           <button
             type="button"
-            onClick={onCobrar ?? openCheckout}
+            onClick={onCobrar ?? (() => void openCheckout())}
             disabled={cart.length === 0 || branchSeriesMissing}
             className="w-full py-3 bg-rest-500 text-white rounded-xl text-sm font-semibold hover:bg-rest-600 disabled:opacity-50 shadow-md shadow-rest-500/20"
           >
@@ -913,7 +932,7 @@ export default function POSPage() {
         </button>
         <button
           type="button"
-          onClick={onCobrar ?? openCheckout}
+          onClick={onCobrar ?? (() => void openCheckout())}
           disabled={branchSeriesMissing || (cart.length === 0 && sessionTotal <= 0)}
           className="inline-flex items-center justify-center gap-1 py-2 bg-rest-500 text-white rounded-xl text-xs font-semibold hover:bg-rest-600 disabled:opacity-50"
         >
@@ -930,26 +949,27 @@ export default function POSPage() {
 
   const addProduct = useCallback(
     (p: Product, sourceEl?: HTMLElement) => {
-      if (configuringRef.current) return
+      if (configuringRef.current) return false
+      if (getAvailability()[p.id]?.sellable === false) {
+        toast.warning(`«${p.name}» sin stock`)
+        return false
+      }
       if (productNeedsConfiguration(p)) {
         configuringRef.current = true
         cancelFlyAnimations()
         configureFlySourceRef.current = sourceEl
         setConfigureProduct(p)
-        return
+        return true
       }
       const imageUrl = getProductImageUrl(p.image_url)
       const line = createCatalogCartLine(p, { quantity: 1, notes: '' })
-      let merged = false
-      setCart((c) => {
-        const result = appendCatalogLine(c, line)
-        merged = result.merged
-        return result.cart
-      })
-      if (!merged && sourceEl) flyToCart(sourceEl, imageUrl)
+      const added = addLine(line)
+      if (!added) return false
+      if (!added.merged && sourceEl) flyToCart(sourceEl, imageUrl)
       playCartAddSound()
+      return true
     },
-    [flyToCart, cancelFlyAnimations],
+    [flyToCart, cancelFlyAnimations, addLine, getAvailability],
   )
 
   const onConfiguredProduct = useCallback(
@@ -959,19 +979,12 @@ export default function POSPage() {
       configuringRef.current = false
       setConfigureProduct(null)
       const imageUrl = getProductImageUrl(line.product.image_url)
-      let merged = false
-      let capped = false
-      setCart((c) => {
-        const result = appendCatalogLine(c, line)
-        merged = result.merged
-        capped = !!result.capped
-        return result.cart
-      })
-      if (capped) toast.warning(`Stock máximo de «${line.product.name}»: ${line.stock_limit}`)
-      if (!merged && source) flyToCart(source, imageUrl)
+      const added = addLine(line)
+      if (!added) return
+      if (!added.merged && source) flyToCart(source, imageUrl)
       playCartAddSound()
     },
-    [flyToCart],
+    [flyToCart, addLine],
   )
 
   const clearPendingCart = useCallback(() => {
@@ -1044,9 +1057,11 @@ export default function POSPage() {
           findProductByBarcodeInList(products, code) ??
           (await productsService.lookupByBarcode(code, activeBranchId ?? undefined))
         if (product) {
-          addProduct(product)
+          // Un código fuera de la página visible todavía no tiene disponibilidad consultada.
+          if (!getAvailability()[product.id]) await loadAvailability([product.id])
+          const added = addProduct(product)
           setSearch('')
-          toast.success(`${product.name} agregado al carrito`)
+          if (added) toast.success(`${product.name} agregado al carrito`)
           searchInputRef.current?.focus()
         } else {
           toast.error('No se encontró un producto con ese código')
@@ -1057,19 +1072,14 @@ export default function POSPage() {
         setScanProcessing(false)
       }
     },
-    [addProduct, scanProcessing, setSearch, activeBranchId, products],
+    [addProduct, scanProcessing, setSearch, activeBranchId, products, getAvailability, loadAvailability],
   )
   const setQty = (index: number, qty: number) => {
     if (qty <= 0) {
       playCartRemoveSound()
       setCart((c) => c.filter((_, i) => i !== index))
     } else {
-      // Líneas con tope de stock (presentación con stock controlado): no pasar de lo disponible.
-      const target = cart[index]
-      if (target && target.kind === 'catalog' && target.stock_limit !== undefined && qty > target.stock_limit) {
-        toast.warning(`Stock máximo de «${target.product.name}»: ${target.stock_limit}`)
-        qty = Math.max(1, target.stock_limit)
-      }
+      qty = limitQuantity(index, qty)
       setCart((c) => c.map((x, i) => (i === index ? { ...x, quantity: qty } : x)))
     }
   }
@@ -1127,6 +1137,17 @@ export default function POSPage() {
       toast.error(err instanceof Error ? err.message : 'Revisa el carrito')
       return null
     }
+  }
+
+  /** Evita revisar (y abrir la sesión de la precuenta) dos veces con un doble clic. */
+  const checkingStockRef = useRef(false)
+  /** Antes de cobrar o de la precuenta. */
+  const stockAllowsBilling = async (): Promise<boolean> => {
+    const items = resolveOrderItems()
+    if (!items) return false
+    const ok = await verifyCartStock({ branchId: activeBranchId, sessionId: activeSessionId, items })
+    if (!ok) refreshStock()
+    return ok
   }
 
   const buildSessionPayload = () => ({
@@ -1198,6 +1219,7 @@ export default function POSPage() {
     } catch (e: unknown) {
       toast.error((e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Error')
     } finally {
+      refreshStock()
       setActionLoading(false)
     }
   }
@@ -1221,14 +1243,18 @@ export default function POSPage() {
     } catch (e: unknown) {
       toast.error((e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Error')
     } finally {
+      refreshStock()
       setActionLoading(false)
     }
   }
 
   const openPrecuenta = async () => {
-    if (!isRestaurantOrder) return
+    if (!isRestaurantOrder || checkingStockRef.current) return
+    checkingStockRef.current = true
     let sid = activeSessionId
     try {
+      // Antes de crear la sesión: si no alcanza, no queda un pedido a medias.
+      if (!(await stockAllowsBilling())) return
       if (!sid && cart.length > 0) {
         sid = await ensureSession(true)
         const items = resolveOrderItems()
@@ -1236,6 +1262,7 @@ export default function POSPage() {
         await restaurantService.addOrder(sid, { items })
         setCart([])
         await loadSession(sid)
+        refreshStock()
       }
       if (!sid) {
         toast.error('No hay pedido activo')
@@ -1257,6 +1284,9 @@ export default function POSPage() {
       }
     } catch (e: unknown) {
       toast.error((e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Error')
+      refreshStock()
+    } finally {
+      checkingStockRef.current = false
     }
   }
 
@@ -1289,9 +1319,16 @@ export default function POSPage() {
     }
   }
 
-  const openCheckout = () => {
+  const openCheckout = async () => {
     if (branchSeriesMissing) return
     if (cart.length === 0 && sessionTotal <= 0) return
+    if (checkingStockRef.current) return
+    checkingStockRef.current = true
+    try {
+      if (!(await stockAllowsBilling())) return
+    } finally {
+      checkingStockRef.current = false
+    }
     setApplyServiceCharge(true)
     applyCheckoutDefaults()
     setCheckoutDiscountMode('percent')
@@ -1417,6 +1454,8 @@ export default function POSPage() {
         })
       } else {
         // ANTIGUO: openSession → addOrder → getSession → billSession (4 round-trips).
+        // Se revisa el stock antes de abrir la sesión para no dejarla huérfana si no alcanza.
+        if (cart.length > 0 && !(await stockAllowsBilling())) return
         let sid = activeSessionId
         if (!sid) {
           const res = await restaurantService.openSession({
@@ -1473,7 +1512,6 @@ export default function POSPage() {
         })
       }
       toast.success('Venta registrada')
-      refreshRecipeStock()
       setCart([])
       setActiveSessionId(null)
       setSessionDetail(null)
@@ -1532,6 +1570,7 @@ export default function POSPage() {
     } catch (e: unknown) {
       toast.error(checkoutErrorMessage(e), { duration: 8000 })
     } finally {
+      refreshStock()
       setLoading(false)
     }
   }
@@ -1696,8 +1735,14 @@ export default function POSPage() {
                   }
                   const props = {
                     product: p,
-                    stockQuantity: stockByProductId[String(p.id)],
-                    recipePortions: cardPortions(recipeStock, p.id),
+                    stock: cardStock({
+                      product: p,
+                      entry: availability[p.id],
+                      cart,
+                      stockQuantity: stockByProductId[String(p.id)],
+                      recipePortions: cardPortions(recipeStock, p.id),
+                      canSeeStock,
+                    }),
                     onClick: onPick,
                   }
                   return productViewMode === 'list' ? (
@@ -1771,7 +1816,7 @@ export default function POSPage() {
           <div className="p-3 border-t border-stone-200 bg-stone-50/30 shrink-0">
             {renderCartActions(() => {
               setCartDrawerOpen(false)
-              openCheckout()
+              void openCheckout()
             })}
           </div>
         }
@@ -2128,6 +2173,7 @@ export default function POSPage() {
           try {
             await restaurantService.cancelSession(voidOrderTarget.id, reason, pin)
             toast.success('Pedido anulado')
+            refreshStock()
             const voidedId = voidOrderTarget.id
             setVoidOrderTarget(null)
             if (activeSessionId === voidedId) {
@@ -2187,6 +2233,7 @@ export default function POSPage() {
                 : `${res.data?.cancelled_count ?? 0} ítems anulados`,
             )
             setVoidComandasTarget(null)
+            refreshStock()
             const refreshed = await loadSession(activeSessionId)
             setSessionDetail(refreshed)
             setSessionTotal(Number(refreshed.total_amount) || 0)
@@ -2388,6 +2435,9 @@ export default function POSPage() {
         }}
         onConfirm={onConfiguredProduct}
         recipeStock={recipeStock}
+        availability={availability}
+        cart={cart}
+        onLoadAvailability={(ids) => void loadAvailability(ids)}
       />
 
       <PosBarcodeScannerModal
