@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Download, FileText, Loader2, Mail, MessageCircle, Printer, Receipt, RefreshCw, Unlock, X } from 'lucide-react'
+import { FileText, Loader2, Mail, MessageCircle, Printer, Receipt, RefreshCw, Unlock, X } from 'lucide-react'
 import { ReceiptEmailModal } from '@/components/ReceiptEmailModal'
 import { clsx } from 'clsx'
 import { toast } from 'sonner'
@@ -9,7 +9,8 @@ import { MAX_H_CHECKOUT_PANEL, MODAL_FOOTER_SAFE } from '@/utils/safeAreaClasses
 import { formatMoney } from '@/utils/format'
 import { receiptChangeAmount } from '@/utils/receiptChange'
 import { PdfBlobViewer } from '@/components/PdfBlobViewer'
-import { downloadReceiptPdf, printDataToPdfBlob, type ReceiptPdfOptions } from '@/utils/receiptPdf'
+import { printDataToPdfBlob, receiptPdfFileName, type ReceiptPdfOptions } from '@/utils/receiptPdf'
+import { DownloadFormatAction } from '@/components/DownloadFormatAction'
 import { shareReceiptPdf } from '@/utils/receiptShare'
 import {
   getConfiguredPrinter,
@@ -256,22 +257,6 @@ export function ReceiptPrintModal({
     }
   }
 
-  const handleDownloadPdf = async (format: PdfFormat) => {
-    if (!printData) return
-    const busyKey = format === 'ticket' ? 'download-ticket' : 'download-a4'
-    setBusy(busyKey)
-    try {
-      const pdfOpts = format === 'ticket' ? ticketPdfOptions() : undefined
-      await downloadReceiptPdf(printData, format, pdfOpts)
-      toast.success(format === 'ticket' ? 'PDF ticket descargado' : 'PDF A4 descargado')
-    } catch (e) {
-      console.error(e)
-      toast.error('No se pudo descargar el PDF')
-    } finally {
-      setBusy(null)
-    }
-  }
-
   if (!open) return null
 
   return (
@@ -403,37 +388,16 @@ export function ReceiptPrintModal({
                     <span className={ACTION_LABEL}>Correo</span>
                   </button>
 
-                  <button
-                    type="button"
+                  <DownloadFormatAction
+                    key={printData?.number ?? ''}
+                    className="col-span-2"
                     disabled={!!busy || !printData}
-                    onClick={() => void handleDownloadPdf('ticket')}
-                    title="Descargar PDF ticket"
-                    aria-label="Descargar PDF ticket"
-                    className={clsx(ACTION_ICON_BTN, 'bg-amber-600 text-white')}
-                  >
-                    {busy === 'download-ticket' ? (
-                      <Loader2 className={clsx(ACTION_ICON, 'animate-spin')} />
-                    ) : (
-                      <Download className={ACTION_ICON} strokeWidth={2.25} />
-                    )}
-                    <span className={ACTION_LABEL}>Ticket</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={!!busy || !printData}
-                    onClick={() => void handleDownloadPdf('a4')}
-                    title="Descargar PDF A4"
-                    aria-label="Descargar PDF A4"
-                    className={clsx(ACTION_ICON_BTN, 'bg-[#E4002B]')}
-                  >
-                    {busy === 'download-a4' ? (
-                      <Loader2 className={clsx(ACTION_ICON, 'animate-spin')} />
-                    ) : (
-                      <Download className={ACTION_ICON} strokeWidth={2.25} />
-                    )}
-                    <span className={ACTION_LABEL}>PDF</span>
-                  </button>
+                    fileName={(format) => receiptPdfFileName(printData!, format)}
+                    makeBlob={(format) => printDataToPdfBlob(printData!, format, format === 'ticket' ? ticketPdfOptions() : undefined)}
+                    buttonClassName={ACTION_ICON_BTN}
+                    iconClassName={ACTION_ICON}
+                    labelClassName={ACTION_LABEL}
+                  />
                 </div>
               </div>
             </div>
@@ -486,15 +450,6 @@ export function ReceiptPrintModal({
                         >
                           <RefreshCw size={16} aria-hidden />
                           Reintentar
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!!busy}
-                          onClick={() => void handleDownloadPdf(pdfFormat)}
-                          className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-60"
-                        >
-                          <Download size={16} aria-hidden />
-                          Descargar
                         </button>
                       </div>
                     </div>
