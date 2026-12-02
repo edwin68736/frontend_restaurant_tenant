@@ -95,6 +95,8 @@ export function ProductConfigureModal({
   onCloseRef.current = onClose
 
   const productId = product?.id ?? null
+  // También cuenta el primer fotograma tras abrir, antes de que el efecto active `loading`.
+  const isLoading = loading || (productId != null && !optionsLoaded)
 
   useEffect(() => {
     degradedRef.current = false
@@ -123,8 +125,9 @@ export function ProductConfigureModal({
     setComboGroups([])
     setComboPicks({})
     setKitchenNote('')
-    Promise.all([productsService.get(productId), productsService.listModifierGroups()])
-      .then(([detail, groups]) => {
+    productsService
+      .getConfigure(productId)
+      .then((detail) => {
         if (loadGenRef.current !== gen) return
         const ids = detail.modifier_group_ids ?? []
         const pres = (detail.presentations ?? []).filter((p) => p.name.trim())
@@ -132,7 +135,7 @@ export function ProductConfigureModal({
         loadedProductIdRef.current = productId
         setModifierGroupIds(ids)
         setPresentations(pres)
-        setAllGroups(groups ?? [])
+        setAllGroups(detail.modifier_groups ?? [])
         setComboGroups(combos)
         setComboPicks(defaultComboPicks(combos))
         onLoadAvailability([productId, ...combos.flatMap((g) => g.items.map((i) => i.product_id))])
@@ -350,7 +353,7 @@ export function ProductConfigureModal({
             </div>
           </div>
 
-          {loading ? (
+          {isLoading ? (
             <div className="flex justify-center py-8">
               <Loader2 className="w-8 h-8 animate-spin text-rest-600" />
             </div>
@@ -683,7 +686,7 @@ export function ProductConfigureModal({
           <button
             type="button"
             onClick={handleConfirm}
-            disabled={loading}
+            disabled={isLoading}
             className="flex-1 min-h-[48px] py-2.5 bg-rest-600 text-white rounded-xl text-sm font-semibold hover:bg-rest-700 disabled:opacity-50"
           >
             Agregar al pedido

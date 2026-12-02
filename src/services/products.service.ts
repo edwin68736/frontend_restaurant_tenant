@@ -271,6 +271,16 @@ export type ProductSortField = 'id' | 'code' | 'name' | 'category' | 'price' | '
 export type ProductSortDir = 'asc' | 'desc'
 
 /** Lista con paginación. restaurant_only=true y active_only=true por defecto. category_id y preparation_area opcionales. */
+/** Comparte la petición en vuelo con la misma clave (doble efecto de StrictMode, doble clic): un solo viaje. */
+const inFlight = new Map<string, Promise<unknown>>()
+function dedupeInFlight<T>(key: string, run: () => Promise<{ data: T }>): Promise<{ data: T }> {
+  const cur = inFlight.get(key) as Promise<{ data: T }> | undefined
+  if (cur) return cur
+  const p = run().finally(() => inFlight.delete(key))
+  inFlight.set(key, p)
+  return p
+}
+
 export const productsService = {
   /**
    * Código libre sugerido para el formulario de alta.
@@ -382,6 +392,33 @@ export const productsService = {
         modifier_group_ids: r.data.modifier_group_ids ?? [],
         presentations: r.data.presentations ?? [],
         combo_groups: r.data.combo_groups ?? [],
+        combo_components_total: r.data.combo_components_total ?? 0,
+      })),
+
+  /**
+   * Detalle + extras del producto en UN solo viaje (GET /products/:id/configure) para el modal de
+   * configuración. Reemplaza get + listModifierGroups (que traía los grupos de todo el tenant).
+   */
+  getConfigure: (id: number) =>
+    dedupeInFlight(`configure:${id}`, () =>
+      api.get<{
+        data: Product
+        modifier_group_ids: number[]
+        presentations?: ProductPresentation[]
+        combo_groups?: ComboGroup[]
+        modifier_groups?: ModifierGroup[]
+        combo_components_total?: number
+      }>(`/api/products/${id}/configure`))
+      .then((r) => ({
+        data: {
+          ...r.data.data!,
+          presentations: r.data.presentations ?? [],
+          combo_groups: r.data.combo_groups ?? [],
+        },
+        modifier_group_ids: r.data.modifier_group_ids ?? [],
+        presentations: r.data.presentations ?? [],
+        combo_groups: r.data.combo_groups ?? [],
+        modifier_groups: r.data.modifier_groups ?? [],
         combo_components_total: r.data.combo_components_total ?? 0,
       })),
 
