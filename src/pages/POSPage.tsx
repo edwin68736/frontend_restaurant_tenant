@@ -1442,7 +1442,7 @@ export default function POSPage() {
           currency: 'PEN',
           cash_session_id: myCashSession?.id ?? null,
           discount_mode: checkoutDiscountMode,
-          discount_value: allowCheckoutDiscount ? checkoutDiscountValue : 0,
+          discount_value: allowCheckoutDiscount ? checkoutBilling.payloadValue : 0,
           apply_service_charge: checkoutServiceChargeAmount > 0 ? true : undefined,
           payments: payments.map((p) => ({
             method: p.method,
@@ -2023,6 +2023,7 @@ export default function POSPage() {
         onApplyServiceChargeChange={setApplyServiceCharge}
         serviceChargeAmount={checkoutServiceChargeAmount}
         billingSubtotal={billingSubtotal}
+        discountAmount={allowCheckoutDiscount ? checkoutBilling.discountAmount : 0}
         discountMode={checkoutDiscountMode}
         discountValue={checkoutDiscountValue}
         onDiscountModeChange={setCheckoutDiscountMode}

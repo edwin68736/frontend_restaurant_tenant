@@ -1659,6 +1659,7 @@ export default function MesaPage() {
         onApplyServiceChargeChange={setApplyServiceCharge}
         serviceChargeAmount={splitSelection ? splitServiceChargeAmount : checkoutServiceChargeAmount}
         billingSubtotal={splitSelection ? splitSubtotal : billingSubtotal}
+        discountAmount={allowCheckoutDiscount ? checkoutBilling.discountAmount : 0}
         discountMode={checkoutDiscountMode}
         discountValue={checkoutDiscountValue}
         onDiscountModeChange={setCheckoutDiscountMode}

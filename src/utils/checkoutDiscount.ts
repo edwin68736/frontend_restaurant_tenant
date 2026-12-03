@@ -54,23 +54,57 @@ export function distributeCheckoutDiscountToLines(
   return result
 }
 
-/** Aplica descuento sobre subtotales y recalcula IGV/total por línea (alineado con backend restaurante). */
+/**
+ * Factor (1 + IGV) ponderado por la base de cada línea cobrable. Convierte un monto escrito por el
+ * cajero (sobre lo que paga el cliente, igual que en Tukifac) en descuento sobre la base imponible,
+ * que es lo que reciben el backend y SUNAT. Líneas gratuitas (total 0) no cuentan.
+ */
+export function checkoutDiscountFactor(lines: LineTaxTotals[]): number {
+  let sub = 0
+  let tot = 0
+  for (const l of lines) {
+    if (l.total <= 0.009) continue
+    sub += l.subtotal
+    tot += l.total
+  }
+  return sub > 0 && tot >= sub ? tot / sub : 1
+}
+
+/**
+ * Descuento sobre la base imponible a partir de lo escrito por el cajero.
+ * Porcentaje: igual. Monto: se interpreta sobre el TOTAL a pagar (S/ 10 bajan el total S/ 10), como en Tukifac.
+ */
+export function checkoutDiscountOnBase(
+  lines: LineTaxTotals[],
+  mode: CheckoutDiscountMode,
+  value: number,
+): number {
+  const rawSubtotal = roundSunat(lines.reduce((a, l) => a + l.subtotal, 0))
+  if (mode === 'percent') return calcCheckoutDiscountAmount(rawSubtotal, mode, value)
+  return calcCheckoutDiscountAmount(rawSubtotal, 'amount', (Number(value) || 0) / checkoutDiscountFactor(lines))
+}
+
+/** Aplica descuento y recalcula IGV/total por línea (alineado con backend restaurante y con Tukifac). */
 export function applyCheckoutDiscountToLines(
   lines: LineTaxTotals[],
   mode: CheckoutDiscountMode,
   value: number,
 ): {
+  /** Descuento sobre la base imponible (lo que declara el comprobante y viaja al backend en modo monto). */
   discountAmount: number
+  /** Descuento tal como lo ve el cliente (con IGV). */
+  discountDisplay: number
+  /** Valor a enviar al backend: % tal cual, o monto sobre la base. */
+  payloadValue: number
   lines: LineTaxTotals[]
   subtotal: number
   taxAmount: number
   payableTotal: number
 } {
   if (lines.length === 0) {
-    return { discountAmount: 0, lines: [], subtotal: 0, taxAmount: 0, payableTotal: 0 }
+    return { discountAmount: 0, discountDisplay: 0, payloadValue: 0, lines: [], subtotal: 0, taxAmount: 0, payableTotal: 0 }
   }
-  const rawSubtotal = roundSunat(lines.reduce((a, l) => a + l.subtotal, 0))
-  const discountAmount = calcCheckoutDiscountAmount(rawSubtotal, mode, value)
+  const discountAmount = checkoutDiscountOnBase(lines, mode, value)
   const lineDiscounts = distributeCheckoutDiscountToLines(
     lines.map((l) => l.subtotal),
     discountAmount,
@@ -85,12 +119,16 @@ export function applyCheckoutDiscountToLines(
     const newTotal = isFreeLine ? 0 : roundSunat(newSub + newTax)
     return { subtotal: newSub, taxAmount: newTax, total: newTotal }
   })
+  const payableTotal = roundSunat(discountedLines.reduce((a, l) => a + l.total, 0))
+  const rawPayable = roundSunat(lines.reduce((a, l) => a + l.total, 0))
   return {
     discountAmount,
+    discountDisplay: roundSunat(rawPayable - payableTotal),
+    payloadValue: mode === 'amount' ? discountAmount : Math.min(100, Math.max(0, Number(value) || 0)),
     lines: discountedLines,
     subtotal: roundSunat(discountedLines.reduce((a, l) => a + l.subtotal, 0)),
     taxAmount: roundSunat(discountedLines.reduce((a, l) => a + l.taxAmount, 0)),
-    payableTotal: roundSunat(discountedLines.reduce((a, l) => a + l.total, 0)),
+    payableTotal,
   }
 }
 
@@ -128,7 +166,7 @@ export function buildRestaurantBillDiscount(
   const discountAmount = roundSunat(billing.discountAmount)
   return {
     discount_mode: mode,
-    discount_value: value,
+    discount_value: billing.payloadValue,
     discount_amount: discountAmount > 0 ? discountAmount : undefined,
     discountAmount,
     payableTotal: billing.payableTotal,

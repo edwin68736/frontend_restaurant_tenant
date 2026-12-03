@@ -78,6 +78,8 @@ type Props = {
   /** Base imponible (subtotal sin IGV) antes del descuento; si no se envía, se usa rawTotal. */
   billingSubtotal?: number
   payableTotal: number
+  /** Descuento ya calculado sobre la base imponible (el monto escrito se interpreta sobre el total, como en Tukifac). */
+  discountAmount?: number
   discountMode: CheckoutDiscountMode
   discountValue: number
   onDiscountModeChange: (mode: CheckoutDiscountMode) => void
@@ -127,6 +129,7 @@ export function POSCheckoutModal({
   rawTotal,
   billingSubtotal,
   payableTotal,
+  discountAmount: discountAmountProp,
   discountMode,
   discountValue,
   onDiscountModeChange,
@@ -176,8 +179,8 @@ export function POSCheckoutModal({
   const discountBase = billingSubtotal ?? rawTotal
 
   const discountAmount = useMemo(
-    () => calcCheckoutDiscountAmount(discountBase, discountMode, discountValue),
-    [discountBase, discountMode, discountValue],
+    () => discountAmountProp ?? calcCheckoutDiscountAmount(discountBase, discountMode, discountValue),
+    [discountAmountProp, discountBase, discountMode, discountValue],
   )
 
   useEffect(() => {
