@@ -5,6 +5,12 @@ import { Plus, Pencil, Trash2, Eye, EyeOff, RefreshCw } from 'lucide-react'
 import { clsx } from 'clsx'
 import { contactsService, type Contact, type CreateContactInput } from '@/services/contacts.service'
 import { companyService } from '@/services/company.service'
+import {
+  ContactAddressesEditor,
+  buildAddressesPayload,
+  draftFromAddress,
+  type AddressDraft,
+} from '@/components/contacts/ContactAddressesEditor'
 import { consultaService } from '@/services/consulta.service'
 import { ConsultaButton, ManualNameToggle, nameInputClass } from '@/components/contacts/ContactLookupControls'
 import { SearchableSelect } from '@/components/SearchableSelect'
@@ -45,6 +51,11 @@ export default function ClientesPage() {
   const [show, setShow] = useState(false)
   const [editing, setEditing] = useState<Contact | null>(null)
   const [form, setForm] = useState<CreateContactInput>(emptyForm())
+  /** Direcciones adicionales; la principal son los campos normales del formulario (dirección y ubigeo). */
+  const [extraAddresses, setExtraAddresses] = useState<AddressDraft[]>([])
+  const [primaryAddress, setPrimaryAddress] = useState<{ id?: number; label: string; country: string }>({ label: '', country: '' })
+  /** Solo se manda la lista completa si la ficha cargó las direcciones: un fallo de carga nunca borra las que ya había. */
+  const [addressesLoaded, setAddressesLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [consultando, setConsultando] = useState(false)
   /** Con RUC/DNI la razón social viene de la consulta (bloqueada); este interruptor permite escribirla a mano. */
@@ -84,9 +95,33 @@ export default function ClientesPage() {
     companyService.getConfig().then((c) => setTenantRuc(c?.ruc ?? '')).catch(() => setTenantRuc(''))
   }, [])
 
+  const resetAddresses = () => {
+    setExtraAddresses([])
+    setPrimaryAddress({ label: '', country: '' })
+    setAddressesLoaded(false)
+  }
+
+  /** Pasa una dirección adicional a ser la principal: intercambia con lo que hay en los campos del formulario. */
+  const makePrimary = (key: string) => {
+    const target = extraAddresses.find((r) => r.key === key)
+    if (!target) return
+    const current: AddressDraft = {
+      key: primaryAddress.id ? String(primaryAddress.id) : `swap-${Date.now()}`,
+      id: primaryAddress.id,
+      label: primaryAddress.label,
+      address: form.address ?? '',
+      ubigeo: form.ubigeo ?? '',
+      country: primaryAddress.country,
+    }
+    setForm((f) => ({ ...f, address: target.address, ubigeo: target.ubigeo }))
+    setPrimaryAddress({ id: target.id, label: target.label, country: target.country })
+    setExtraAddresses(extraAddresses.map((r) => (r.key === key ? current : r)))
+  }
+
   const openNew = () => {
     setEditing(null)
     setManualName(false)
+    resetAddresses()
     setForm(emptyForm())
     setShow(true)
   }
@@ -105,7 +140,15 @@ export default function ClientesPage() {
       phone: c.phone ?? '',
       email: c.email ?? '',
     })
+    resetAddresses()
     setShow(true)
+    contactsService.get(c.id).then((full) => {
+      const list = full.addresses ?? []
+      const primary = list.find((a) => a.is_primary)
+      setPrimaryAddress({ id: primary?.id || undefined, label: primary?.label ?? '', country: primary?.country ?? '' })
+      setExtraAddresses(list.filter((a) => a !== primary).map(draftFromAddress))
+      setAddressesLoaded(true)
+    }).catch(() => toast.error('No se pudieron cargar las direcciones del cliente'))
   }
 
   const setF = (k: keyof CreateContactInput, v: string) => setForm((f) => ({ ...f, [k]: v }))
@@ -125,6 +168,14 @@ export default function ClientesPage() {
         ubigeo: form.ubigeo || undefined,
         phone: form.phone ?? '',
         email: form.email ?? '',
+        // Lista completa de direcciones; en una edición solo si se cargaron (si no, address/ubigeo actualizan solo la principal).
+        addresses:
+          !editing || addressesLoaded
+            ? buildAddressesPayload(
+                { id: primaryAddress.id, label: primaryAddress.label, address: form.address ?? '', ubigeo: form.ubigeo ?? '', country: primaryAddress.country },
+                extraAddresses,
+              )
+            : undefined,
       }
       if (editing) await contactsService.update(editing.id, payload)
       else await contactsService.create(payload)
@@ -506,6 +557,9 @@ export default function ClientesPage() {
                   maxLength={6}
                 />
               </div>
+              {(!editing || addressesLoaded) && (
+                <ContactAddressesEditor extras={extraAddresses} onChange={setExtraAddresses} onMakePrimary={makePrimary} />
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-stone-600 mb-1">Teléfono</label>

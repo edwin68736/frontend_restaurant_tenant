@@ -1,5 +1,26 @@
 import api from './api'
 
+/** Dirección de un cliente (varias por contacto, una principal). */
+export interface ContactAddress {
+  /** Ausente o 0 en la «principal virtual» de un contacto que aún no tiene filas propias. */
+  id?: number
+  label: string
+  address: string
+  ubigeo: string
+  /** País (ISO alfa-2); vacío = Perú. Tukichef no lo edita, pero lo conserva al guardar. */
+  country?: string
+  is_primary: boolean
+}
+
+export interface ContactAddressInput {
+  id?: number
+  label?: string
+  address: string
+  ubigeo?: string
+  country?: string
+  is_primary?: boolean
+}
+
 export interface Contact {
   id: number
   type: 'customer' | 'supplier' | 'both'
@@ -11,6 +32,8 @@ export interface Contact {
   ubigeo?: string
   phone: string
   email: string
+  /** Solo en la ficha (GET /contacts/:id): todas las direcciones, la principal primero. */
+  addresses?: ContactAddress[]
   active: boolean
 }
 
@@ -24,6 +47,8 @@ export interface CreateContactInput {
   ubigeo?: string
   phone?: string
   email?: string
+  /** Lista COMPLETA de direcciones (la principal es la marcada). Si se omite, `address`/`ubigeo` solo actualizan la principal. */
+  addresses?: ContactAddressInput[]
 }
 
 export type ApiRequestOptions = { signal?: AbortSignal }
