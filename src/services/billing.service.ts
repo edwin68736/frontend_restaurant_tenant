@@ -54,7 +54,28 @@ export interface BillingResult {
 /** Envío manual síncrono: el backend puede esperar hasta ~90s la respuesta SUNAT. */
 const MANUAL_BILLING_TIMEOUT_MS = 120_000
 
+export interface WeeklySunatDocuments {
+  total: number
+  by_type: Record<string, number>
+  page: number
+  per_page: number
+  items: Array<{
+    doc_code: string
+    series: string
+    number: number
+    issue_date: string
+    customer: string
+    currency: string
+    total: number
+    status: string
+    voided: boolean
+  }>
+}
+
 export const billingService = {
+  getWeeklySunatDocuments: (page: number): Promise<WeeklySunatDocuments> =>
+    api.get('/api/billing/weekly-sunat-status/documents', { params: { page } }).then((r) => r.data),
+
   /** Felicitación semanal: show=true si todos los comprobantes de la semana fueron aceptados por SUNAT. */
   getWeeklySunatStatus: (): Promise<{ show: boolean; week: string; total: number }> =>
     api.get('/api/billing/weekly-sunat-status').then((r) => r.data),

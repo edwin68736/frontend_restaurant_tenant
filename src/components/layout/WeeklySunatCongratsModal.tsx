@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
+import WeeklySunatDocumentList from '@/components/layout/WeeklySunatDocumentList'
 import { PortalModal } from '@/components/ui/PortalModal'
 import { useAuth } from '@/contexts/AuthContext'
 import { useSubscriptionStatus } from '@/contexts/SubscriptionStatusContext'
@@ -65,7 +66,8 @@ export default function WeeklySunatCongratsModal() {
   }
 
   return (
-    <PortalModal open onClose={close} className="max-w-sm">
+    // El clic fuera no cierra: cerrarlo lo oculta hasta la próxima semana.
+    <PortalModal open onClose={() => {}} className="max-w-lg">
       <div className="rounded-2xl bg-white p-6 shadow-xl">
         <div className="flex flex-col items-center text-center gap-3">
           <div className="w-14 h-14 rounded-full bg-green-50 text-green-600 flex items-center justify-center">
@@ -73,12 +75,13 @@ export default function WeeklySunatCongratsModal() {
           </div>
           <h2 className="text-lg font-bold text-gray-800">¡Felicidades!</h2>
           <p className="text-sm text-gray-600">Todos sus comprobantes de esta semana han sido enviados correctamente a SUNAT.</p>
+          <WeeklySunatDocumentList />
           <button
             type="button"
             onClick={close}
             className="mt-1 w-full sm:w-auto px-6 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold"
           >
-            Entendido
+            Cerrar
           </button>
         </div>
       </div>
