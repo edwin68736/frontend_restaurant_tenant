@@ -11,6 +11,7 @@ import MobileBottomNav from '@/components/layout/MobileBottomNav'
 import { CashSessionOpenModal } from '@/components/CashSessionOpenModal'
 import { BackendOfflineOverlay } from '@/components/layout/BackendOfflineOverlay'
 import PlanReminderModal from '@/components/layout/PlanReminderModal'
+import WeeklySunatCongratsModal from '@/components/layout/WeeklySunatCongratsModal'
 import SubscriptionBlockedScreen from '@/components/layout/SubscriptionBlockedScreen'
 import { useSubscriptionStatus } from '@/contexts/SubscriptionStatusContext'
 import { BRAND_TOP_BAR } from '@/config/branding'
@@ -61,6 +62,7 @@ export default function RestaurantLayout() {
           una vez para toda la app. Los tiers que sí bloquean el acceso usan SubscriptionBlockedScreen
           más abajo, no este modal. */}
       <PlanReminderModal />
+      <WeeklySunatCongratsModal />
       {showDesktopTopBar ? (
         <div
           className="pointer-events-none absolute inset-x-0 top-0 z-0 hidden h-14 shrink-0 lg:block"

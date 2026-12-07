@@ -55,6 +55,10 @@ export interface BillingResult {
 const MANUAL_BILLING_TIMEOUT_MS = 120_000
 
 export const billingService = {
+  /** Felicitación semanal: show=true si todos los comprobantes de la semana fueron aceptados por SUNAT. */
+  getWeeklySunatStatus: (): Promise<{ show: boolean; week: string; total: number }> =>
+    api.get('/api/billing/weekly-sunat-status').then((r) => r.data),
+
   getInvoice: (saleId: number): Promise<InvoiceInfo> =>
     api.get(`/api/billing/invoice/${saleId}`).then((r) => r.data),
 
