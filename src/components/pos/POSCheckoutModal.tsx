@@ -99,6 +99,9 @@ type Props = {
   bankAccounts?: BankAccount[]
   payments: CheckoutPaymentLine[]
   onPaymentsChange: (payments: CheckoutPaymentLine[]) => void
+  /** Texto adicional del comprobante (se imprime en el ticket y el PDF). */
+  observations: string
+  onObservationsChange: (value: string) => void
   onConfirm: () => void
   confirmDisabled?: boolean
   title?: string
@@ -148,6 +151,8 @@ export function POSCheckoutModal({
   bankAccounts = [],
   payments,
   onPaymentsChange,
+  observations,
+  onObservationsChange,
   onConfirm,
   confirmDisabled = false,
   title = 'Procesar pago',
@@ -588,6 +593,21 @@ export function POSCheckoutModal({
                   })}
                 </div>
               )}
+
+              <div className="mt-3">
+                <label htmlFor="checkout-observations" className="block text-[10px] font-bold uppercase tracking-wide text-gray-500 mb-1">
+                  Observaciones
+                </label>
+                <textarea
+                  id="checkout-observations"
+                  className="w-full resize-y rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs"
+                  rows={2}
+                  maxLength={500}
+                  value={observations}
+                  onChange={(e) => onObservationsChange(e.target.value)}
+                  placeholder="Texto adicional del comprobante (opcional)"
+                />
+              </div>
 
               <div className="mt-3 space-y-2">
                 {/* El vuelto es la suma de pagos menos el total, sin importar cuántos métodos se

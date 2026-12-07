@@ -423,6 +423,17 @@ export async function renderA4ReceiptPdf(doc: jsPDF, data: PrintData, startY = M
     y += 2
   }
 
+  if (data.fiscal?.fiscal_observations) {
+    doc.setFontSize(FONT_SM)
+    doc.setFont('helvetica', 'normal')
+    const obs = doc.splitTextToSize(`OBSERVACIONES: ${data.fiscal.fiscal_observations}`, contentW * 0.55) as string[]
+    for (const ln of obs) {
+      doc.text(ln, MARGIN + 2, y)
+      y += LINE_H
+    }
+    y += 2
+  }
+
   if (showPaymentCondition) {
     const payMethods = data.payments?.length
       ? data.payments.map((p) => paymentLabel(p.method)).join(', ')

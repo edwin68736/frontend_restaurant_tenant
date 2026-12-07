@@ -175,6 +175,7 @@ export default function POSPage() {
   ])
   const [checkoutDiscountMode, setCheckoutDiscountMode] = useState<CheckoutDiscountMode>('percent')
   const [checkoutDiscountValue, setCheckoutDiscountValue] = useState(0)
+  const [observations, setObservations] = useState('')
   const [printData, setPrintData] = useState<PrintData | null>(null)
   const [receiptModalOpen, setReceiptModalOpen] = useState(false)
   const [lastSale, setLastSale] = useState<{
@@ -1333,6 +1334,7 @@ export default function POSPage() {
     applyCheckoutDefaults()
     setCheckoutDiscountMode('percent')
     setCheckoutDiscountValue(0)
+    setObservations('')
     setPayments([
       {
         method: defaultOperationalPaymentCode(paymentMethods),
@@ -1444,6 +1446,7 @@ export default function POSPage() {
           discount_mode: checkoutDiscountMode,
           discount_value: allowCheckoutDiscount ? checkoutBilling.payloadValue : 0,
           apply_service_charge: checkoutServiceChargeAmount > 0 ? true : undefined,
+          fiscal_observations: observations.trim() || undefined,
           payments: payments.map((p) => ({
             method: p.method,
             amount: roundSunat(p.amount),
@@ -1502,6 +1505,7 @@ export default function POSPage() {
           discount_value: billDiscount.discount_value,
           discount_amount: billDiscount.discount_amount,
           apply_service_charge: billServiceCharge > 0 ? true : undefined,
+          fiscal_observations: observations.trim() || undefined,
           payments: payments.map((p) => ({
             method: p.method,
             amount: roundSunat(p.amount),
@@ -2028,6 +2032,8 @@ export default function POSPage() {
         discountValue={checkoutDiscountValue}
         onDiscountModeChange={setCheckoutDiscountMode}
         onDiscountValueChange={setCheckoutDiscountValue}
+        observations={observations}
+        onObservationsChange={setObservations}
         igvAmount={checkoutTaxAmount}
         series={checkoutSeries}
         seriesId={seriesId}

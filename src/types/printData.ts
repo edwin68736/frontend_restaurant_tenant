@@ -32,6 +32,7 @@ export interface PrintData {
   /** Vuelto cuando la suma de pagos supera el total (p. ej. efectivo). */
   change_amount?: number
   seller_name?: string
+  fiscal?: { fiscal_observations?: string }
   payment_condition?: string
   bank_accounts?: PrintBankAccount[]
   payment_wallet?: PrintPaymentWallet

@@ -698,6 +698,9 @@ export async function buildSaleDocumentEscPos(
   if (printData.legend_text) {
     wrapText(`Son: ${printData.legend_text}`, cols).forEach((x) => legendLines.push(x))
   }
+  if (printData.fiscal?.fiscal_observations) {
+    wrapText(`Obs.: ${printData.fiscal.fiscal_observations}`, cols).forEach((x) => legendLines.push(x))
+  }
 
   const tailLines: string[] = []
   if (printData.seller_name) {

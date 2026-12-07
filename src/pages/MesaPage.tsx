@@ -160,6 +160,7 @@ export default function MesaPage() {
   ])
   const [checkoutDiscountMode, setCheckoutDiscountMode] = useState<CheckoutDiscountMode>('percent')
   const [checkoutDiscountValue, setCheckoutDiscountValue] = useState(0)
+  const [observations, setObservations] = useState('')
   const [precuentaOpen, setPrecuentaOpen] = useState(false)
   const [anulComanda, setAnulComanda] = useState<Comanda | null>(null)
   const [anulReason, setAnulReason] = useState('')
@@ -790,6 +791,7 @@ export default function MesaPage() {
         close_session: true, // el servidor lo recalcula según si la selección cubre todo lo pendiente
         comanda_splits: selection,
         apply_service_charge: splitServiceChargeAmount > 0 ? true : undefined,
+        fiscal_observations: observations.trim() || undefined,
         payments: payments.map((p) => ({
           method: p.method,
           amount: roundSunat(p.amount),
@@ -945,6 +947,7 @@ export default function MesaPage() {
         discount_value: billDiscount.discount_value,
         discount_amount: billDiscount.discount_amount,
         apply_service_charge: billServiceCharge > 0 ? true : undefined,
+        fiscal_observations: observations.trim() || undefined,
         payments: payments.map((p) => ({
           method: p.method,
           amount: roundSunat(p.amount),
@@ -1046,6 +1049,7 @@ export default function MesaPage() {
     applyCheckoutDefaults()
     setCheckoutDiscountMode('percent')
     setCheckoutDiscountValue(0)
+    setObservations('')
     setPayments([
       {
         method: defaultOperationalPaymentCode(paymentMethods),
@@ -1065,6 +1069,7 @@ export default function MesaPage() {
     applyCheckoutDefaults()
     setCheckoutDiscountMode('percent')
     setCheckoutDiscountValue(0)
+    setObservations('')
     const total = groupedComandaLineTotal(
       applySplitSelection(pendingForSplit, selection),
       taxRate,
@@ -1664,6 +1669,8 @@ export default function MesaPage() {
         discountValue={checkoutDiscountValue}
         onDiscountModeChange={setCheckoutDiscountMode}
         onDiscountValueChange={setCheckoutDiscountValue}
+        observations={observations}
+        onObservationsChange={setObservations}
         igvAmount={splitSelection ? splitTaxAmount : checkoutTaxAmount}
         series={checkoutSeries}
         seriesId={seriesId}

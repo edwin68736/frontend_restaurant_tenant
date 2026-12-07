@@ -423,6 +423,10 @@ export async function generateReceiptPdf(
       addWrapped(`Son: ${data.legend_text}`, FONT_SIZE_SM, 'left')
       y += 2
     }
+    if (data.fiscal?.fiscal_observations) {
+      addWrapped(`Obs.: ${data.fiscal.fiscal_observations}`, FONT_SIZE_SM, 'left')
+      y += 2
+    }
 
     if (showPaymentCondition) {
       y = await renderTicketPaymentAndSunatQrRow(doc, data, {
