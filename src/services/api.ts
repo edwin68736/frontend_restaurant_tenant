@@ -49,7 +49,7 @@ export function getCentralApiBaseUrl(): string {
 }
 
 /**
- * API del tenant desde vinculaci?n persistida.
+ * API del tenant desde vinculación persistida.
  * En DEV las peticiones van por proxy Vite (baseURL '') y X-Tenant-Api-Origin.
  */
 export function getTenantApiBaseUrl(): string {
@@ -60,7 +60,7 @@ export function getTenantApiBaseUrl(): string {
   return url ? normalizeApiOrigin(url) : ''
 }
 
-/** URL mostrada al usuario / overlay de conexi?n. */
+/** URL mostrada al usuario / overlay de conexión. */
 export function getDisplayedTenantApiUrl(): string {
   const url = getResolvedTenantApiUrl()
   if (url) return normalizeApiOrigin(url)
@@ -68,7 +68,7 @@ export function getDisplayedTenantApiUrl(): string {
     const central = getCentralApiBaseUrl()
     return central ? `${central} (proxy dev)` : 'Proxy local (Vite)'
   }
-  return '���'
+  return '—'
 }
 
 /** En DEV todas las peticiones van por proxy local (sin CORS). */
@@ -256,9 +256,9 @@ function getReloginMessage(reason: ReloginReason): string {
     return 'Su acceso cambió; vuelva a ingresar.'
   }
   if (reason === 'tenant_isolation') {
-    return 'Sesi?n inv?lida para esta empresa. Vuelva a vincular el RUC e iniciar sesi?n.'
+    return 'Sesión inválida para esta empresa. Vuelva a vincular el RUC e iniciar sesión.'
   }
-  return 'Su sesi?n ha vencido. Inicie sesi?n nuevamente.'
+  return 'Su sesión ha vencido. Inicie sesión nuevamente.'
 }
 
 function isPublicRouteHash(): boolean {
