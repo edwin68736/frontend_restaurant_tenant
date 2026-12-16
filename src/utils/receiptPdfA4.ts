@@ -18,6 +18,7 @@ import {
   receiptItemDisplayTotal,
   receiptItemDisplayUnitPrice,
 } from '@/utils/receiptBonificacion'
+import { receiptDisplayItems } from '@/utils/receiptConsumption'
 import { hasReceiptDiscount, receiptTotalDiscount } from '@/utils/receiptDiscount'
 import { receiptServiceCharge } from '@/utils/receiptServiceCharge'
 
@@ -279,7 +280,7 @@ export async function renderA4ReceiptPdf(doc: jsPDF, data: PrintData, startY = M
   const rowHeights: number[] = []
   const rowCells: string[][] = []
 
-  for (const it of data.items) {
+  for (const it of receiptDisplayItems(data)) {
     const descLines = doc.splitTextToSize(receiptItemDisplayDescription(it), cols[3].w - 2) as string[]
     const rh = Math.max(LINE_H + 2, descLines.length * LINE_H + 2)
     rowHeights.push(rh)

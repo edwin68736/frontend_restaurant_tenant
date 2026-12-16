@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { consumptionLabelToSend } from '@/utils/receiptConsumption'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { clsx } from 'clsx'
@@ -176,6 +177,7 @@ export default function POSPage() {
   const [checkoutDiscountMode, setCheckoutDiscountMode] = useState<CheckoutDiscountMode>('percent')
   const [checkoutDiscountValue, setCheckoutDiscountValue] = useState(0)
   const [observations, setObservations] = useState('')
+  const [consumptionLabel, setConsumptionLabel] = useState<string | undefined>(undefined)
   const [printData, setPrintData] = useState<PrintData | null>(null)
   const [receiptModalOpen, setReceiptModalOpen] = useState(false)
   const [lastSale, setLastSale] = useState<{
@@ -1335,6 +1337,7 @@ export default function POSPage() {
     setCheckoutDiscountMode('percent')
     setCheckoutDiscountValue(0)
     setObservations('')
+    setConsumptionLabel(undefined)
     setPayments([
       {
         method: defaultOperationalPaymentCode(paymentMethods),
@@ -1447,6 +1450,7 @@ export default function POSPage() {
           discount_value: allowCheckoutDiscount ? checkoutBilling.payloadValue : 0,
           apply_service_charge: checkoutServiceChargeAmount > 0 ? true : undefined,
           fiscal_observations: observations.trim() || undefined,
+          print_consumption_label: consumptionLabelToSend(consumptionLabel),
           payments: payments.map((p) => ({
             method: p.method,
             amount: roundSunat(p.amount),
@@ -1506,6 +1510,7 @@ export default function POSPage() {
           discount_amount: billDiscount.discount_amount,
           apply_service_charge: billServiceCharge > 0 ? true : undefined,
           fiscal_observations: observations.trim() || undefined,
+          print_consumption_label: consumptionLabelToSend(consumptionLabel),
           payments: payments.map((p) => ({
             method: p.method,
             amount: roundSunat(p.amount),
@@ -2034,6 +2039,8 @@ export default function POSPage() {
         onDiscountValueChange={setCheckoutDiscountValue}
         observations={observations}
         onObservationsChange={setObservations}
+        consumptionLabel={consumptionLabel}
+        onConsumptionLabelChange={setConsumptionLabel}
         igvAmount={checkoutTaxAmount}
         series={checkoutSeries}
         seriesId={seriesId}

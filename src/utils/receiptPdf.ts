@@ -11,6 +11,7 @@ import {
   receiptItemDisplayTotal,
   receiptItemDisplayUnitPrice,
 } from '@/utils/receiptBonificacion'
+import { receiptDisplayItems } from '@/utils/receiptConsumption'
 import { getTipoComprobanteLabel, isElectronicSunatCode } from '@/constants/sunat'
 import { formatMoney } from '@/utils/format'
 import { getCreditNoteReference } from '@/utils/receiptCreditNoteRef'
@@ -274,11 +275,11 @@ export async function generateReceiptPdf(
     doc.setFont('helvetica', 'normal')
     const wBodyCant = Math.max(
       doc.getTextWidth('00'),
-      ...data.items.map((it) => doc.getTextWidth(String(it.quantity))),
+      ...receiptDisplayItems(data).map((it) => doc.getTextWidth(String(it.quantity))),
     )
     const wBodyMoney = Math.max(
       0,
-      ...data.items.flatMap((it) => [
+      ...receiptDisplayItems(data).flatMap((it) => [
         doc.getTextWidth(receiptItemDisplayUnitPrice(it, (n) => formatMoney(n, data.currency))),
         doc.getTextWidth(receiptItemDisplayTotal(it, (n) => formatMoney(n, data.currency))),
       ]),
@@ -385,7 +386,7 @@ export async function generateReceiptPdf(
     y += ticketLineH
     dash()
 
-    for (const it of data.items) {
+    for (const it of receiptDisplayItems(data)) {
       const desc = ticketText(receiptItemDisplayDescription(it))
       const pu = receiptItemDisplayUnitPrice(it, (n) => formatMoney(n, data.currency))
       const imp = receiptItemDisplayTotal(it, (n) => formatMoney(n, data.currency))

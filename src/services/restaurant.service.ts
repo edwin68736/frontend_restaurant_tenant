@@ -386,6 +386,8 @@ export const restaurantService = {
     apply_service_charge?: boolean
     /** Texto adicional del comprobante. */
     fiscal_observations?: string
+    /** Venta «por consumo»: el comprobante imprime una sola línea con este texto y el total. Vacío = detallado. */
+    print_consumption_label?: string
     payments: { method: string; amount: number; reference?: string; notes?: string; destination_account_id?: number }[]
     /** Dividir cuenta: factura solo estas comandas (deben estar pendientes). Vacío = todo lo pendiente. */
     comanda_ids?: number[]
@@ -433,6 +435,8 @@ export const restaurantService = {
     apply_service_charge?: boolean
     /** Texto adicional del comprobante. */
     fiscal_observations?: string
+    /** Venta «por consumo»: el comprobante imprime una sola línea con este texto y el total. Vacío = detallado. */
+    print_consumption_label?: string
     payments: { method: string; amount: number; reference?: string; notes?: string; destination_account_id?: number }[]
   }) =>
     api

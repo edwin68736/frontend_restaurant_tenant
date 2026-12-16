@@ -33,6 +33,8 @@ export interface PrintData {
   change_amount?: number
   seller_name?: string
   fiscal?: { fiscal_observations?: string }
+  /** Venta «por consumo»: con texto, el comprobante imprime UNA línea con este texto y el total (items sigue con el detalle). */
+  print_consumption_label?: string
   payment_condition?: string
   bank_accounts?: PrintBankAccount[]
   payment_wallet?: PrintPaymentWallet

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { X, Wallet, Loader2 } from 'lucide-react'
+import { DEFAULT_CONSUMPTION_LABEL } from '@/utils/receiptConsumption'
 import { clsx } from 'clsx'
 import { PortalModal } from '@/components/ui/PortalModal'
 import { MAX_H_CHECKOUT_PANEL, MODAL_FOOTER_SAFE } from '@/utils/safeAreaClasses'
@@ -102,6 +103,9 @@ type Props = {
   /** Texto adicional del comprobante (se imprime en el ticket y el PDF). */
   observations: string
   onObservationsChange: (value: string) => void
+  /** Venta «por consumo»: undefined = detallado (lo normal); con texto, el comprobante imprime UNA línea con ese texto y el total. */
+  consumptionLabel: string | undefined
+  onConsumptionLabelChange: (value: string | undefined) => void
   onConfirm: () => void
   confirmDisabled?: boolean
   title?: string
@@ -153,6 +157,8 @@ export function POSCheckoutModal({
   onPaymentsChange,
   observations,
   onObservationsChange,
+  consumptionLabel,
+  onConsumptionLabelChange,
   onConfirm,
   confirmDisabled = false,
   title = 'Procesar pago',
@@ -607,6 +613,37 @@ export function POSCheckoutModal({
                   onChange={(e) => onObservationsChange(e.target.value)}
                   placeholder="Texto adicional del comprobante (opcional)"
                 />
+              </div>
+
+              <div className="mt-3">
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-stone-700">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-gray-300"
+                    checked={consumptionLabel !== undefined}
+                    onChange={(e) => onConsumptionLabelChange(e.target.checked ? DEFAULT_CONSUMPTION_LABEL : undefined)}
+                  />
+                  Imprimir por consumo (una sola línea)
+                </label>
+                {consumptionLabel !== undefined && (
+                  <div className="mt-1.5">
+                    <label htmlFor="checkout-consumption-label" className="block text-[10px] font-bold uppercase tracking-wide text-gray-500 mb-1">
+                      Texto de la línea
+                    </label>
+                    <input
+                      id="checkout-consumption-label"
+                      type="text"
+                      className="w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs"
+                      maxLength={60}
+                      value={consumptionLabel}
+                      onChange={(e) => onConsumptionLabelChange(e.target.value)}
+                      placeholder={DEFAULT_CONSUMPTION_LABEL}
+                    />
+                    <p className="mt-1 text-[10px] text-gray-500">
+                      El ticket y el PDF mostrarán esta línea con el total, sin el detalle de platos. El stock y las comandas no cambian.
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div className="mt-3 space-y-2">

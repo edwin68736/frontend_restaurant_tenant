@@ -21,6 +21,7 @@ import {
   receiptItemDisplayTotal,
   receiptItemDisplayUnitPrice,
 } from '@/utils/receiptBonificacion'
+import { receiptDisplayItems } from '@/utils/receiptConsumption'
 import { hasReceiptDiscount, receiptTotalDiscount } from '@/utils/receiptDiscount'
 import { receiptServiceCharge } from '@/utils/receiptServiceCharge'
 import { escposColumnsForPaper } from '@/utils/receiptTicketPaper'
@@ -649,7 +650,7 @@ export async function buildSaleDocumentEscPos(
   detailLines.push(itemDetailHeaderRow(cols, narrow))
   detailLines.push('-'.repeat(cols))
 
-  for (const it of printData.items ?? []) {
+  for (const it of receiptDisplayItems(printData)) {
     const qty = String(it.quantity ?? 0).replace(/\.0+$/, '')
     itemDetailRows(
       cols,

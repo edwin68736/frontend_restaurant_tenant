@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { consumptionLabelToSend } from '@/utils/receiptConsumption'
 import { useParams, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { clsx } from 'clsx'
@@ -161,6 +162,7 @@ export default function MesaPage() {
   const [checkoutDiscountMode, setCheckoutDiscountMode] = useState<CheckoutDiscountMode>('percent')
   const [checkoutDiscountValue, setCheckoutDiscountValue] = useState(0)
   const [observations, setObservations] = useState('')
+  const [consumptionLabel, setConsumptionLabel] = useState<string | undefined>(undefined)
   const [precuentaOpen, setPrecuentaOpen] = useState(false)
   const [anulComanda, setAnulComanda] = useState<Comanda | null>(null)
   const [anulReason, setAnulReason] = useState('')
@@ -792,6 +794,7 @@ export default function MesaPage() {
         comanda_splits: selection,
         apply_service_charge: splitServiceChargeAmount > 0 ? true : undefined,
         fiscal_observations: observations.trim() || undefined,
+        print_consumption_label: consumptionLabelToSend(consumptionLabel),
         payments: payments.map((p) => ({
           method: p.method,
           amount: roundSunat(p.amount),
@@ -948,6 +951,7 @@ export default function MesaPage() {
         discount_amount: billDiscount.discount_amount,
         apply_service_charge: billServiceCharge > 0 ? true : undefined,
         fiscal_observations: observations.trim() || undefined,
+        print_consumption_label: consumptionLabelToSend(consumptionLabel),
         payments: payments.map((p) => ({
           method: p.method,
           amount: roundSunat(p.amount),
@@ -1050,6 +1054,7 @@ export default function MesaPage() {
     setCheckoutDiscountMode('percent')
     setCheckoutDiscountValue(0)
     setObservations('')
+    setConsumptionLabel(undefined)
     setPayments([
       {
         method: defaultOperationalPaymentCode(paymentMethods),
@@ -1070,6 +1075,7 @@ export default function MesaPage() {
     setCheckoutDiscountMode('percent')
     setCheckoutDiscountValue(0)
     setObservations('')
+    setConsumptionLabel(undefined)
     const total = groupedComandaLineTotal(
       applySplitSelection(pendingForSplit, selection),
       taxRate,
@@ -1671,6 +1677,8 @@ export default function MesaPage() {
         onDiscountValueChange={setCheckoutDiscountValue}
         observations={observations}
         onObservationsChange={setObservations}
+        consumptionLabel={consumptionLabel}
+        onConsumptionLabelChange={setConsumptionLabel}
         igvAmount={splitSelection ? splitTaxAmount : checkoutTaxAmount}
         series={checkoutSeries}
         seriesId={seriesId}
