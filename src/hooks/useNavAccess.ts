@@ -13,6 +13,9 @@ export function useNavAccess() {
   return useCallback(
     (feature: RestaurantFeature) => {
       if (!canAccess(feature)) return false
+      // Módulos de plan de Tukichef (del JWT). Una sesión iniciada antes del despliegue no los trae hasta renovar el token.
+      if (feature === 'repartidores' && !hasModule('restaurant_delivery')) return false
+      if ((feature === 'insumos' || feature === 'recetas' || feature === 'compras_insumos') && !hasModule('restaurant_supplies')) return false
       if (feature === 'insumos' || feature === 'recetas') return hasFeature('restaurant_recipes')
       // Las compras además exigen que el negocio tenga el módulo de compras.
       if (feature === 'compras_insumos') return hasFeature('restaurant_recipes') && hasModule('purchases')
