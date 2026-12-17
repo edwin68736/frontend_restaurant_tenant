@@ -10,6 +10,7 @@ import { EMPLOYEE_TYPE_LABELS } from '@/utils/restaurantPermissions'
 import { REST_PAGE_MODAL_Z } from '@/utils/restaurantUiLayers'
 import { FIXED_OVERLAY_SAFE } from '@/utils/safeAreaClasses'
 import { StaffBranchMultiSelect } from './StaffBranchMultiSelect'
+import { useCustomRestaurantRoles } from '@/hooks/useCustomRestaurantRoles'
 
 type Props = {
   row: RestaurantStaffManagementRow | null
@@ -23,12 +24,15 @@ export function RestaurantStaffEditModal({ row, onClose, onSaved }: Props) {
   const [clearPin, setClearPin] = useState(false)
   const [branchIds, setBranchIds] = useState<number[]>([])
   const [saving, setSaving] = useState(false)
+  const customRoles = useCustomRestaurantRoles()
+  const [roleId, setRoleId] = useState(0)
 
   useEffect(() => {
     if (!row) return
     setEmployeeType(row.employee_type ?? '')
     setPin('')
     setClearPin(false)
+    setRoleId(row.role_id ?? 0)
     setBranchIds(row.branch_ids?.length ? [...row.branch_ids] : [])
   }, [row])
 
@@ -56,6 +60,7 @@ export function RestaurantStaffEditModal({ row, onClose, onSaved }: Props) {
         ...(pinDigits ? { pin: pinDigits } : {}),
         ...(clearPin ? { clear_pin: true } : {}),
         ...(effectiveEmployeeType && branchIds.length > 0 ? { branch_ids: branchIds } : {}),
+        ...(effectiveEmployeeType && !roleLocked && (customRoles.length > 0 || roleId > 0) ? { role_id: roleId } : {}),
       })
       toast.success(effectiveEmployeeType ? 'Perfil guardado' : 'Acceso al restaurante quitado')
       onSaved()
@@ -111,6 +116,24 @@ export function RestaurantStaffEditModal({ row, onClose, onSaved }: Props) {
 
           {activeEmployeeType ? (
             <>
+            {customRoles.length > 0 && !roleLocked && (
+              <div>
+                <label className="block text-xs font-medium text-stone-600 mb-1">Rol personalizado</label>
+                <select
+                  className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm"
+                  value={roleId}
+                  onChange={(e) => setRoleId(Number(e.target.value))}
+                >
+                  <option value={0}>Ninguno (permisos del rol de arriba)</option>
+                  {customRoles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-stone-500 mt-1">Si elige uno, sus permisos reemplazan a los del rol de arriba.</p>
+              </div>
+            )}
             <div>
               <label className="block text-xs font-medium text-stone-600 mb-1">Sucursales</label>
               <StaffBranchMultiSelect value={branchIds} onChange={setBranchIds} disabled={saving} />

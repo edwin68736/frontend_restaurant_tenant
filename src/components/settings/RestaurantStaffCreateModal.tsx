@@ -8,6 +8,7 @@ import { FIXED_OVERLAY_SAFE } from '@/utils/safeAreaClasses'
 import { StaffBranchMultiSelect } from './StaffBranchMultiSelect'
 import { companyService } from '@/services/company.service'
 import type { RestaurantStaffManagementRow } from '@/services/restaurant.service'
+import { useCustomRestaurantRoles } from '@/hooks/useCustomRestaurantRoles'
 
 const OPERATIVE_ROLES = RESTAURANT_EMPLOYEE_TYPES.filter((r) => r.value !== '')
 
@@ -36,6 +37,8 @@ export function RestaurantStaffCreateModal({ restoreUser, onClose, onSaved, onFa
   const [phone, setPhone] = useState('')
   const [employeeType, setEmployeeType] = useState(restoreUser?.employee_type || 'waiter')
   const [pin, setPin] = useState('')
+  const customRoles = useCustomRestaurantRoles()
+  const [roleId, setRoleId] = useState(0)
   const [branchIds, setBranchIds] = useState<number[]>(restoreUser?.branch_ids ?? [])
   const [saving, setSaving] = useState(false)
   const [deletedConflict, setDeletedConflict] = useState<DeletedUser | null>(null)
@@ -59,6 +62,7 @@ export function RestaurantStaffCreateModal({ restoreUser, onClose, onSaved, onFa
     employee_type: employeeType,
     pin: pin.replace(/\D/g, ''),
     branch_ids: branchIds,
+    ...(roleId > 0 ? { role_id: roleId } : {}),
   })
 
   const reportError = (e: unknown) => {
@@ -198,6 +202,24 @@ export function RestaurantStaffCreateModal({ restoreUser, onClose, onSaved, onFa
               Permisos Tukichef: {EMPLOYEE_TYPE_LABELS[employeeType] ?? employeeType}. No usa roles del panel ERP.
             </p>
           </div>
+          {customRoles.length > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-stone-600 mb-1">Rol personalizado</label>
+              <select
+                className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm"
+                value={roleId}
+                onChange={(e) => setRoleId(Number(e.target.value))}
+              >
+                <option value={0}>Ninguno (permisos del rol de arriba)</option>
+                {customRoles.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[11px] text-stone-500 mt-1">Si elige uno, sus permisos reemplazan a los del rol de arriba.</p>
+            </div>
+          )}
           <div>
             <label className="block text-xs font-medium text-stone-600 mb-1">PIN de acceso *</label>
             <input

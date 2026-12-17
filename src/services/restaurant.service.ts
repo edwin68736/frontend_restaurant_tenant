@@ -46,10 +46,36 @@ export interface RestaurantStaffManagementRow {
   branch_ids?: number[]
   branch_names?: string[]
   role_edit_locked?: boolean
+  /** Rol propio de Tukichef asignado (ausente = plantilla por tipo). */
+  role_id?: number
   /** Solo en el listado de eliminados. */
   deleted_at?: string
   /** Solo en el listado de eliminados: true si es un operativo de Tukichef (restaurable aquí). */
   restorable?: boolean
+}
+
+export interface RestaurantRole {
+  id: number
+  name: string
+  description: string
+  base_type: string
+  is_system: boolean
+  permissions: string[]
+  staff_count: number
+}
+
+export interface RestaurantPermissionDef {
+  Key: string
+  Module: string
+  Action: string
+  Label: string
+}
+
+export type RestaurantRoleInput = {
+  name: string
+  description?: string
+  base_type: string
+  permissions: string[]
 }
 
 export const RESTAURANT_EMPLOYEE_TYPES = [
@@ -174,6 +200,22 @@ export const restaurantService = {
   updateSettings: (data: { deletion_pin: string }) =>
     api.put<{ success: boolean }>('/api/restaurant/settings', data).then((r) => r.data),
 
+  listRoles: () =>
+    api.get<{ data: RestaurantRole[] }>('/api/restaurant/roles').then((r) => r.data.data ?? []),
+
+  getPermissionCatalog: () =>
+    api
+      .get<{ data: RestaurantPermissionDef[]; base_types: string[] }>('/api/restaurant/permissions/catalog')
+      .then((r) => r.data),
+
+  createRole: (body: RestaurantRoleInput) =>
+    api.post<{ data: RestaurantRole }>('/api/restaurant/roles', body).then((r) => r.data.data),
+
+  updateRole: (id: number, body: RestaurantRoleInput) =>
+    api.put<{ data: RestaurantRole }>(`/api/restaurant/roles/${id}`, body).then((r) => r.data.data),
+
+  deleteRole: (id: number) => api.delete(`/api/restaurant/roles/${id}`).then((r) => r.data),
+
   listStaffManagement: (deleted = false) =>
     api
       .get<{ data: RestaurantStaffManagementRow[] }>('/api/restaurant/staff/management', {
@@ -192,6 +234,8 @@ export const restaurantService = {
     branch_ids: number[]
     /** El correo es de un usuario eliminado: liberarlo y crear uno nuevo (el eliminado conserva su historial). */
     replace_deleted?: boolean
+    /** Rol propio de Tukichef; ausente = plantilla por tipo. */
+    role_id?: number
   }) =>
     api.post<{ success: boolean; data: RestaurantStaffManagementRow }>('/api/restaurant/staff/users', body).then((r) => r.data),
 
@@ -221,6 +265,8 @@ export const restaurantService = {
       staff_code?: string
       display_name?: string
       branch_ids?: number[]
+      /** Ausente = no tocar; 0 = volver a la plantilla por tipo; >0 = rol propio. */
+      role_id?: number
     },
   ) =>
     api

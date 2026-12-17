@@ -4,15 +4,17 @@ import { ComandasCancelledView } from '@/components/comandas/ComandasCancelledVi
 import { RestaurantBranchesSettings } from './restaurant/RestaurantBranchesSettings'
 import { RestaurantCompanySettings } from './restaurant/RestaurantCompanySettings'
 import { RestaurantOperationSettings } from './restaurant/RestaurantOperationSettings'
+import { RestaurantRolesSettings } from './restaurant/RestaurantRolesSettings'
 import { RestaurantReceiptWalletSettings } from './restaurant/RestaurantReceiptWalletSettings'
 import { RestaurantSaleNoteSettings } from './restaurant/RestaurantSaleNoteSettings'
 import { RestaurantSeriesSettings } from './restaurant/RestaurantSeriesSettings'
 import { RestaurantTaxSettings } from './restaurant/RestaurantTaxSettings'
 
-type RestTab = 'operacion' | 'empresa' | 'impuestos' | 'sucursales' | 'series' | 'comprobantes' | 'anuladas'
+type RestTab = 'operacion' | 'roles' | 'empresa' | 'impuestos' | 'sucursales' | 'series' | 'comprobantes' | 'anuladas'
 
 const TABS: { id: RestTab; label: string }[] = [
   { id: 'operacion', label: 'Operación' },
+  { id: 'roles', label: 'Roles' },
   { id: 'empresa', label: 'Empresa' },
   { id: 'comprobantes', label: 'Comprobantes' },
   { id: 'impuestos', label: 'Impuestos' },
@@ -50,6 +52,7 @@ export function RestaurantSettingsTab() {
       </div>
 
       {tab === 'operacion' && <RestaurantOperationSettings />}
+      {tab === 'roles' && <RestaurantRolesSettings />}
       {tab === 'empresa' && <RestaurantCompanySettings />}
       {tab === 'impuestos' && <RestaurantTaxSettings />}
       {tab === 'sucursales' && <RestaurantBranchesSettings />}
