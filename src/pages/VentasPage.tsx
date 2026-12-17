@@ -1,6 +1,6 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
-import { canAdministerCashSessions } from '@/utils/restaurantPermissions'
+import { canAdministerCashSessions, canCancelOrder } from '@/utils/restaurantPermissions'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -127,6 +127,8 @@ export default function VentasPage() {
   const { readOnly, guardWrite } = useBranchWriteGuard()
   // Los totales del período (ventas acumuladas) solo los ve el administrador.
   const canViewPeriodTotals = canAdministerCashSessions(restaurantPermissions, employeeType, user?.role)
+  // Anular notas de venta exige el permiso de anular (o.cx); el backend lo valida igual.
+  const canVoidSales = canCancelOrder(restaurantPermissions, employeeType)
   const [sunatEnabled, setSunatEnabled] = useState<boolean | null>(null)
   const [tab, setTab] = useState<Tab>(() => {
     const t = searchParams.get('tab')
@@ -1102,7 +1104,7 @@ export default function VentasPage() {
           Convertir a factura o boleta
         </button>
       )}
-      {!readOnly && context === 'nota' && sale.status !== 'cancelled' && !sale.electronic_issue_sale_id && (
+      {!readOnly && canVoidSales && context === 'nota' && sale.status !== 'cancelled' && !sale.electronic_issue_sale_id && (
         <button
           type="button"
           className={ROW_DROPDOWN_ITEM}
@@ -1802,7 +1804,7 @@ export default function VentasPage() {
                                     <Receipt size={13} /> FE
                                   </button>
                                 )}
-                                {!readOnly && s.status !== 'cancelled' && !s.electronic_issue_sale_id && (
+                                {!readOnly && canVoidSales && s.status !== 'cancelled' && !s.electronic_issue_sale_id && (
                                   <button
                                     type="button"
                                     title="Anular nota de venta"

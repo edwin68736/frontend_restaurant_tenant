@@ -132,12 +132,13 @@ export function canCancelComanda(
   permissions: string[] | null | undefined,
   employeeType?: string | null,
 ): boolean {
+  // Con permisos en la sesión, mandan los permisos (un rol propio de Tukichef puede ser «cajero» sin poder anular).
+  // El tipo de empleado solo se usa como respaldo para sesiones sin permisos cargados.
+  if (permissions && permissions.length > 0) {
+    return hasPermission(permissions, PERM_ORDERS_CANCEL) || hasPermission(permissions, 's.m')
+  }
   const et = String(employeeType ?? '').toLowerCase()
-  if (CANCEL_ORDER_EMPLOYEE_TYPES.has(et)) return true
-  return (
-    hasPermission(permissions, PERM_ORDERS_CANCEL) ||
-    hasPermission(permissions, 's.m')
-  )
+  return CANCEL_ORDER_EMPLOYEE_TYPES.has(et)
 }
 
 /** Alias semántico: anular pedido completo usa los mismos permisos que anular comanda. */
