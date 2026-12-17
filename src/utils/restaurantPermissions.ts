@@ -58,6 +58,8 @@ export function featureAllowed(permissions: string[] | null | undefined, feature
       permissions.includes('s.m')
     )
   }
+  // La pantalla de mesa es también donde se cobra: basta con abrir mesas (t.o) o cobrar (o.ch).
+  if (feature === 'mesa') return permissions.includes('t.o') || permissions.includes('o.ch')
   if (feature === 'insumos') return permissions.includes('sp.v') || permissions.includes('sp.m')
   if (feature === 'recetas') return permissions.includes('rc.v') || permissions.includes('rc.m')
   const need = FEATURE_PERM[feature]
