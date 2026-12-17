@@ -66,14 +66,12 @@ export function featureAllowed(permissions: string[] | null | undefined, feature
   return permissions.includes(need)
 }
 
-/** El Dashboard (métricas de toda la sucursal) es solo de administrador y supervisor. */
+/** El Dashboard (métricas de toda la sucursal) lo ve quien puede administrar el restaurante (s.m). */
 export function canViewDashboard(
   permissions: string[] | null | undefined,
-  employeeType?: string | null,
+  _employeeType?: string | null,
 ): boolean {
-  if (hasPermission(permissions, 's.m')) return true
-  const et = String(employeeType ?? '').toLowerCase()
-  return et === 'admin' || et === 'supervisor'
+  return hasPermission(permissions, 's.m')
 }
 
 /** Como featureAllowed, pero con las reglas que dependen del tipo de empleado (Dashboard). */
@@ -99,6 +97,8 @@ export function canConfigureDevicePrinters(
 ): boolean {
   if (!isNativePrintAvailable()) return false
   if (hasPermission(permissions, 's.m')) return true
+  // Es una opción del equipo (no del negocio): cualquier persona con rol operativo configura sus impresoras.
+  if (permissions && permissions.length > 0) return true
   const et = String(employeeType ?? '').toLowerCase()
   if (['waiter', 'mozo', 'cashier', 'cook', 'driver', 'admin', 'supervisor'].includes(et)) {
     return true
@@ -154,26 +154,22 @@ export function canCancelOrder(
 /** Descuento en cobro: mismo criterio que generar venta (no usa roles del panel tenant). */
 export function canApplyCheckoutDiscount(
   permissions: string[] | null | undefined,
-  employeeType?: string | null,
+  _employeeType?: string | null,
 ): boolean {
-  const et = String(employeeType ?? '').toLowerCase()
-  if (et === 'admin' || et === 'supervisor') return true
-  return hasPermission(permissions, PERM_ORDERS_CHARGE)
+  return hasPermission(permissions, 's.m') || hasPermission(permissions, PERM_ORDERS_CHARGE)
 }
 
 /** Cuentas y métodos de pago del restaurante (crear/editar/eliminar). */
 export function canManageCashSettings(
   permissions: string[] | null | undefined,
-  employeeType?: string | null,
+  _employeeType?: string | null,
 ): boolean {
-  if (hasPermission(permissions, 's.m')) return true
-  const et = String(employeeType ?? '').toLowerCase()
-  return et === 'admin' || et === 'supervisor'
+  return hasPermission(permissions, 's.m')
 }
 
-/** Ver saldos de cuentas bancarias/billeteras en Caja → Cuentas y métodos. */
-export function canViewBankAccountBalances(employeeType?: string | null): boolean {
-  return String(employeeType ?? '').toLowerCase() === 'admin'
+/** Ver saldos de cuentas bancarias/billeteras en Caja → Cuentas y métodos (permiso c.b). */
+export function canViewBankAccountBalances(permissions: string[] | null | undefined): boolean {
+  return hasPermission(permissions, 'c.b')
 }
 
 /**
@@ -188,11 +184,10 @@ export function canViewBankAccountBalances(employeeType?: string | null): boolea
  */
 export function canAdministerCashSessions(
   permissions: string[] | null | undefined,
-  employeeType?: string | null,
+  _employeeType?: string | null,
   role?: string | null,
 ): boolean {
   if (hasPermission(permissions, 's.m')) return true
-  if (String(employeeType ?? '').toLowerCase() === 'admin') return true
   return String(role ?? '').trim().toLowerCase() === 'administrador'
 }
 
@@ -210,10 +205,9 @@ export function canViewCashSettings(
  */
 export function canViewRestaurantReports(
   permissions: string[] | null | undefined,
-  employeeType?: string | null,
+  _employeeType?: string | null,
 ): boolean {
-  if (hasPermission(permissions, 's.m')) return true
-  return String(employeeType ?? '').toLowerCase() === 'admin'
+  return hasPermission(permissions, 's.m')
 }
 
 /** Historial y reportes de todas las sesiones de la sucursal. */

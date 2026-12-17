@@ -195,7 +195,7 @@ export default function CajaPage() {
   const { user, restaurantPermissions, employeeType } = useAuth()
   const canManageCashConfig = canManageCashSettings(restaurantPermissions, employeeType)
   const canViewCashConfig = canViewCashSettings(restaurantPermissions, employeeType)
-  const canViewAccountBalances = canViewBankAccountBalances(employeeType)
+  const canViewAccountBalances = canViewBankAccountBalances(restaurantPermissions)
   // Corregir apertura y eliminar cajas: solo el administrador del restaurante.
   const canAdminSessions = canAdministerCashSessions(restaurantPermissions, employeeType, user?.role)
   const restrictMovementsToUserId = canManageCashConfig ? undefined : user?.id

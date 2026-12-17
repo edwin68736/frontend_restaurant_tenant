@@ -24,10 +24,8 @@ import { useAuth } from '@/contexts/AuthContext'
 
 const today = () => getTodayPeru()
 
-function isDashboardBranchView(employeeType: string, permissions: string[]): boolean {
-  if (permissions.includes('s.m')) return true
-  const et = employeeType.toLowerCase()
-  return et === 'admin' || et === 'supervisor'
+function isDashboardBranchView(_employeeType: string, permissions: string[]): boolean {
+  return permissions.includes('s.m')
 }
 
 export default function DashboardPage() {

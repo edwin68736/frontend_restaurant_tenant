@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   restaurantService,
@@ -39,6 +39,8 @@ function RoleEditor({ role, catalog, baseTypes, onClose, onSaved }: EditorProps)
   const [perms, setPerms] = useState<Set<string>>(new Set(role?.permissions ?? []))
   const [saving, setSaving] = useState(false)
   const groups = useMemo(() => groupCatalog(catalog), [catalog])
+  // Los roles de sistema solo cambian de permisos: nombre y estación de PIN son fijos.
+  const isSystem = role?.is_system === true
 
   const toggle = (key: string) =>
     setPerms((prev) => {
@@ -47,6 +49,22 @@ function RoleEditor({ role, catalog, baseTypes, onClose, onSaved }: EditorProps)
       else next.add(key)
       return next
     })
+
+  const restore = async () => {
+    if (!role) return
+    if (!window.confirm(`¿Restaurar «${role.name}» a sus permisos originales? Afecta a ${role.staff_count} persona(s).`)) return
+    setSaving(true)
+    try {
+      await restaurantService.restoreRole(role.id)
+      toast.success('Rol restaurado')
+      onSaved()
+      onClose()
+    } catch (e) {
+      toast.error(errMsg(e, 'No se pudo restaurar el rol'))
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const save = async () => {
     if (!name.trim()) {
@@ -72,15 +90,23 @@ function RoleEditor({ role, catalog, baseTypes, onClose, onSaved }: EditorProps)
     <div className={`fixed inset-0 ${REST_PAGE_MODAL_Z} flex items-center justify-center bg-black/50 ${FIXED_OVERLAY_SAFE}`}>
       <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
         <div className="p-4 border-b border-stone-200 flex items-center justify-between">
-          <h3 className="font-bold text-stone-800">{role ? 'Editar rol' : 'Nuevo rol'}</h3>
+          <h3 className="font-bold text-stone-800">{role ? (isSystem ? 'Permisos del rol' : 'Editar rol') : 'Nuevo rol'}</h3>
           <button type="button" onClick={onClose} className="p-2 rounded-xl hover:bg-stone-100 text-stone-600">
             <X size={18} />
           </button>
         </div>
         <div className="p-4 space-y-3 overflow-y-auto">
+          {isSystem && (
+            <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5">
+              Rol del sistema: puede ajustar sus permisos, no su nombre ni su estación. Los cambios se aplican a las{' '}
+              {role?.staff_count ?? 0} persona(s) que lo tienen.
+              {role?.base_type === 'admin' ? ' Debe conservar «Administrar el restaurante».' : ''}
+            </p>
+          )}
           <div>
             <label className="block text-xs font-medium text-stone-600 mb-1">Nombre *</label>
             <input
+              disabled={isSystem}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej. Cajero sin anular"
@@ -92,7 +118,8 @@ function RoleEditor({ role, catalog, baseTypes, onClose, onSaved }: EditorProps)
             <input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm"
+              disabled={isSystem}
+              className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm disabled:bg-stone-100 disabled:text-stone-500"
             />
           </div>
           <div>
@@ -100,9 +127,10 @@ function RoleEditor({ role, catalog, baseTypes, onClose, onSaved }: EditorProps)
             <select
               value={baseType}
               onChange={(e) => setBaseType(e.target.value)}
-              className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm"
+              disabled={isSystem}
+              className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm disabled:bg-stone-100 disabled:text-stone-500"
             >
-              {baseTypes.map((t) => (
+              {(isSystem ? [baseType] : baseTypes).map((t) => (
                 <option key={t} value={t}>
                   {EMPLOYEE_TYPE_LABELS[t] ?? t}
                 </option>
@@ -132,6 +160,16 @@ function RoleEditor({ role, catalog, baseTypes, onClose, onSaved }: EditorProps)
           </div>
         </div>
         <div className="p-4 border-t border-stone-200 flex gap-2">
+          {isSystem && role?.modified && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void restore()}
+              className="inline-flex items-center gap-1 px-3 py-2.5 border border-stone-200 rounded-xl text-sm text-stone-700 disabled:opacity-50"
+            >
+              <RotateCcw size={14} /> Restaurar
+            </button>
+          )}
           <button type="button" onClick={onClose} className="flex-1 py-2.5 border border-stone-200 rounded-xl text-sm text-stone-600">
             Cancelar
           </button>
@@ -191,8 +229,8 @@ export function RestaurantRolesSettings() {
         <div>
           <h2 className="text-sm sm:text-base font-bold text-stone-900">Roles de Tukichef</h2>
           <p className="text-xs text-stone-600">
-            Roles propios del restaurante, independientes de los del ERP. Los del sistema no se editan; cree uno propio para
-            combinar permisos a su medida.
+            Cada persona tiene un rol: define con qué estación de PIN entra y qué puede hacer. Los del sistema se pueden
+            ajustar (y restaurar); cree uno propio para combinar permisos a su medida.
           </p>
         </div>
         <button
@@ -218,22 +256,27 @@ export function RestaurantRolesSettings() {
                       Sistema
                     </span>
                   )}
+                  {r.is_system && r.modified && (
+                    <span className="ml-1 text-[10px] font-medium uppercase tracking-wide bg-amber-100 text-amber-800 rounded px-1.5 py-0.5">
+                      Modificado
+                    </span>
+                  )}
                 </p>
                 <p className="text-xs text-stone-500">
                   {EMPLOYEE_TYPE_LABELS[r.base_type] ?? r.base_type} · {r.permissions.length} permisos · {r.staff_count}{' '}
                   {r.staff_count === 1 ? 'persona' : 'personas'}
                 </p>
               </div>
-              {!r.is_system && (
-                <div className="flex gap-1 shrink-0">
-                  <button type="button" onClick={() => setEditing(r)} className="p-2 rounded-xl hover:bg-stone-100 text-stone-600" aria-label="Editar">
-                    <Pencil size={16} />
-                  </button>
+              <div className="flex gap-1 shrink-0">
+                <button type="button" onClick={() => setEditing(r)} className="p-2 rounded-xl hover:bg-stone-100 text-stone-600" aria-label="Editar">
+                  <Pencil size={16} />
+                </button>
+                {!r.is_system && (
                   <button type="button" onClick={() => void remove(r)} className="p-2 rounded-xl hover:bg-red-50 text-red-600" aria-label="Eliminar">
                     <Trash2 size={16} />
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           ))}
         </div>

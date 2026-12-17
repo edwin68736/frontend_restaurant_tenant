@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  RESTAURANT_EMPLOYEE_TYPES,
-  restaurantService,
-  type RestaurantStaffManagementRow,
-} from '@/services/restaurant.service'
-import { EMPLOYEE_TYPE_LABELS } from '@/utils/restaurantPermissions'
+import { restaurantService, type RestaurantStaffManagementRow } from '@/services/restaurant.service'
 import { REST_PAGE_MODAL_Z } from '@/utils/restaurantUiLayers'
 import { FIXED_OVERLAY_SAFE } from '@/utils/safeAreaClasses'
 import { StaffBranchMultiSelect } from './StaffBranchMultiSelect'
-import { useCustomRestaurantRoles } from '@/hooks/useCustomRestaurantRoles'
+import { systemRoleForType, useRestaurantRoles } from '@/hooks/useRestaurantRoles'
+import { RestaurantRoleSelect } from './RestaurantRoleSelect'
 
 type Props = {
   row: RestaurantStaffManagementRow | null
@@ -19,28 +15,30 @@ type Props = {
 }
 
 export function RestaurantStaffEditModal({ row, onClose, onSaved }: Props) {
-  const [employeeType, setEmployeeType] = useState('')
   const [pin, setPin] = useState('')
   const [clearPin, setClearPin] = useState(false)
   const [branchIds, setBranchIds] = useState<number[]>([])
   const [saving, setSaving] = useState(false)
-  const customRoles = useCustomRestaurantRoles()
+  const { roles, loaded: rolesLoaded, failed: rolesFailed } = useRestaurantRoles()
+  // 0 = sin acceso a Tukichef.
   const [roleId, setRoleId] = useState(0)
 
   useEffect(() => {
-    if (!row) return
-    setEmployeeType(row.employee_type ?? '')
+    if (!row || !rolesLoaded) return
     setPin('')
     setClearPin(false)
-    setRoleId(row.role_id ?? 0)
+    // Filas antiguas sin rol: se muestra el rol de sistema de su tipo.
+    setRoleId(row.role_id ?? (row.employee_type ? systemRoleForType(roles, row.employee_type)?.id ?? 0 : 0))
     setBranchIds(row.branch_ids?.length ? [...row.branch_ids] : [])
-  }, [row])
+  }, [row, rolesLoaded, roles])
 
   if (!row) return null
 
   const hasPinCurrently = row.has_pin
   const roleLocked = row.role_edit_locked === true
-  const activeEmployeeType = roleLocked ? (row.employee_type ?? 'admin') : employeeType
+  // El tipo (estación de PIN) sale del rol elegido; el rol del usuario principal no se cambia.
+  const selectedRole = roles.find((r) => r.id === roleId)
+  const activeEmployeeType = roleLocked ? (row.employee_type ?? 'admin') : selectedRole?.base_type ?? ''
 
   const handleSave = async () => {
     const pinDigits = pin.replace(/\D/g, '')
@@ -60,7 +58,7 @@ export function RestaurantStaffEditModal({ row, onClose, onSaved }: Props) {
         ...(pinDigits ? { pin: pinDigits } : {}),
         ...(clearPin ? { clear_pin: true } : {}),
         ...(effectiveEmployeeType && branchIds.length > 0 ? { branch_ids: branchIds } : {}),
-        ...(effectiveEmployeeType && !roleLocked && (customRoles.length > 0 || roleId > 0) ? { role_id: roleId } : {}),
+        ...(effectiveEmployeeType && !roleLocked && roleId > 0 ? { role_id: roleId } : {}),
       })
       toast.success(effectiveEmployeeType ? 'Perfil guardado' : 'Acceso al restaurante quitado')
       onSaved()
@@ -90,50 +88,29 @@ export function RestaurantStaffEditModal({ row, onClose, onSaved }: Props) {
 
         <div className="p-4 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-stone-600 mb-1">Rol en restaurante</label>
-            <select
-              className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm disabled:bg-stone-100 disabled:text-stone-500"
-              value={employeeType}
-              disabled={roleLocked}
-              onChange={(e) => setEmployeeType(e.target.value)}
-            >
-              {RESTAURANT_EMPLOYEE_TYPES.map((r) => (
-                <option key={r.value || 'none'} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-            {roleLocked ? (
+            <label className="block text-xs font-medium text-stone-600 mb-1">Rol</label>
+            {rolesFailed ? (
+              <p className="text-xs text-red-700 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
+                No se pudieron cargar los roles. Cierre y vuelva a intentar.
+              </p>
+            ) : (
+              <RestaurantRoleSelect
+                roles={roles}
+                value={roleId}
+                onChange={setRoleId}
+                disabled={roleLocked || !rolesLoaded}
+                noneLabel="Sin acceso a Tukichef"
+              />
+            )}
+            {roleLocked && (
               <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5 mt-1.5">
                 El rol del usuario principal del sistema no puede modificarse. Otros administradores sí pueden cambiar su rol.
               </p>
-            ) : (
-            <p className="text-[11px] text-stone-500 mt-1">
-              Define qué puede hacer en Tukichef (POS, mesas, cocina, caja, etc.). No usa roles del panel tenant.
-            </p>
             )}
           </div>
 
           {activeEmployeeType ? (
             <>
-            {customRoles.length > 0 && !roleLocked && (
-              <div>
-                <label className="block text-xs font-medium text-stone-600 mb-1">Rol personalizado</label>
-                <select
-                  className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm"
-                  value={roleId}
-                  onChange={(e) => setRoleId(Number(e.target.value))}
-                >
-                  <option value={0}>Ninguno (permisos del rol de arriba)</option>
-                  {customRoles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-stone-500 mt-1">Si elige uno, sus permisos reemplazan a los del rol de arriba.</p>
-              </div>
-            )}
             <div>
               <label className="block text-xs font-medium text-stone-600 mb-1">Sucursales</label>
               <StaffBranchMultiSelect value={branchIds} onChange={setBranchIds} disabled={saving} />
@@ -174,11 +151,6 @@ export function RestaurantStaffEditModal({ row, onClose, onSaved }: Props) {
                 />
                 Quitar PIN
               </label>
-              {employeeType && (
-                <p className="text-[11px] text-stone-500">
-                  Permisos según rol: {EMPLOYEE_TYPE_LABELS[employeeType] ?? employeeType}
-                </p>
-              )}
             </div>
             </>
           ) : (
@@ -198,7 +170,7 @@ export function RestaurantStaffEditModal({ row, onClose, onSaved }: Props) {
           </button>
           <button
             type="button"
-            disabled={saving}
+            disabled={saving || !rolesLoaded || rolesFailed}
             onClick={() => void handleSave()}
             className="flex-1 py-2.5 bg-rest-600 text-white rounded-xl text-sm font-medium disabled:opacity-50"
           >

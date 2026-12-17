@@ -4,15 +4,15 @@ import { toast } from 'sonner'
 import { restaurantService, type RestaurantStaffManagementRow } from '@/services/restaurant.service'
 import { EMPLOYEE_TYPE_LABELS } from '@/utils/restaurantPermissions'
 import { usePlanLimitsState } from '@/hooks/usePlanLimits'
-import { useCustomRestaurantRoles } from '@/hooks/useCustomRestaurantRoles'
+import { useRestaurantRoles } from '@/hooks/useRestaurantRoles'
 import { RestaurantStaffEditModal } from '../RestaurantStaffEditModal'
 import { RestaurantStaffCreateModal } from '../RestaurantStaffCreateModal'
 
 export function RestaurantOperationSettings() {
   const [loading, setLoading] = useState(true)
   const [rows, setRows] = useState<RestaurantStaffManagementRow[]>([])
-  // Nombres de los roles propios, para mostrar «Cajero sin anular» en vez del tipo base.
-  const customRoles = useCustomRestaurantRoles()
+  // Nombre del rol asignado (de sistema o propio).
+  const { roles } = useRestaurantRoles()
   const [hasDeletionPin, setHasDeletionPin] = useState(false)
   const [deletionPin, setDeletionPin] = useState('')
   const [savingPin, setSavingPin] = useState(false)
@@ -102,7 +102,7 @@ export function RestaurantOperationSettings() {
 
   const renderStaffRole = (row: RestaurantStaffManagementRow) => {
     if (row.employee_type) {
-      const customName = row.role_id ? customRoles.find((r) => r.id === row.role_id)?.name : undefined
+      const customName = row.role_id ? roles.find((r) => r.id === row.role_id)?.name : undefined
       return (
         <span className="inline-flex px-2 py-0.5 rounded-lg bg-rest-50 text-rest-800 text-xs font-medium">
           {customName ?? EMPLOYEE_TYPE_LABELS[row.employee_type] ?? row.employee_type}

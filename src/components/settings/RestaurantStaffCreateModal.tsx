@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
-import { RESTAURANT_EMPLOYEE_TYPES, restaurantService } from '@/services/restaurant.service'
-import { EMPLOYEE_TYPE_LABELS } from '@/utils/restaurantPermissions'
+import { restaurantService } from '@/services/restaurant.service'
 import { REST_PAGE_MODAL_Z } from '@/utils/restaurantUiLayers'
 import { FIXED_OVERLAY_SAFE } from '@/utils/safeAreaClasses'
 import { StaffBranchMultiSelect } from './StaffBranchMultiSelect'
 import { companyService } from '@/services/company.service'
 import type { RestaurantStaffManagementRow } from '@/services/restaurant.service'
-import { useCustomRestaurantRoles } from '@/hooks/useCustomRestaurantRoles'
-
-const OPERATIVE_ROLES = RESTAURANT_EMPLOYEE_TYPES.filter((r) => r.value !== '')
+import { systemRoleForType, useRestaurantRoles } from '@/hooks/useRestaurantRoles'
+import { RestaurantRoleSelect } from './RestaurantRoleSelect'
 
 /** Usuario eliminado que ocupa el correo (respuesta 409 `user_deleted_exists`). */
 type DeletedUser = {
@@ -35,13 +33,23 @@ export function RestaurantStaffCreateModal({ restoreUser, onClose, onSaved, onFa
   const [name, setName] = useState(restoreUser?.name ?? '')
   const [email, setEmail] = useState(restoreUser?.email ?? '')
   const [phone, setPhone] = useState('')
-  const [employeeType, setEmployeeType] = useState(restoreUser?.employee_type || 'waiter')
   const [pin, setPin] = useState('')
-  const customRoles = useCustomRestaurantRoles()
+  const { roles, loaded: rolesLoaded, failed: rolesFailed } = useRestaurantRoles()
   const [roleId, setRoleId] = useState(0)
   const [branchIds, setBranchIds] = useState<number[]>(restoreUser?.branch_ids ?? [])
   const [saving, setSaving] = useState(false)
   const [deletedConflict, setDeletedConflict] = useState<DeletedUser | null>(null)
+
+  // Rol inicial: el que ya tenía (al restaurar) o «Mozo».
+  useEffect(() => {
+    if (!rolesLoaded || roleId > 0) return
+    const initial =
+      (restoreUser?.role_id ? roles.find((r) => r.id === restoreUser.role_id) : undefined) ??
+      systemRoleForType(roles, restoreUser?.employee_type || 'waiter')
+    if (initial) setRoleId(initial.id)
+  }, [rolesLoaded, roles, roleId, restoreUser])
+
+  const selectedRole = roles.find((r) => r.id === roleId)
 
   useEffect(() => {
     if (restoreUser?.branch_ids?.length) return // conserva las sucursales que tenía
@@ -59,10 +67,11 @@ export function RestaurantStaffCreateModal({ restoreUser, onClose, onSaved, onFa
     name: name.trim(),
     email: email.trim(),
     phone: phone.trim() || undefined,
-    employee_type: employeeType,
+    // El tipo (estación de PIN) sale del rol elegido.
+    employee_type: selectedRole?.base_type ?? '',
     pin: pin.replace(/\D/g, ''),
     branch_ids: branchIds,
-    ...(roleId > 0 ? { role_id: roleId } : {}),
+    role_id: roleId,
   })
 
   const reportError = (e: unknown) => {
@@ -102,6 +111,10 @@ export function RestaurantStaffCreateModal({ restoreUser, onClose, onSaved, onFa
     }
     if (!email.trim()) {
       toast.error('Email requerido')
+      return
+    }
+    if (!selectedRole) {
+      toast.error('Elija un rol')
       return
     }
     const pinDigits = pin.replace(/\D/g, '')
@@ -186,40 +199,15 @@ export function RestaurantStaffCreateModal({ restoreUser, onClose, onSaved, onFa
             <StaffBranchMultiSelect value={branchIds} onChange={setBranchIds} disabled={saving} />
           </div>
           <div>
-            <label className="block text-xs font-medium text-stone-600 mb-1">Rol en restaurante *</label>
-            <select
-              className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm"
-              value={employeeType}
-              onChange={(e) => setEmployeeType(e.target.value)}
-            >
-              {OPERATIVE_ROLES.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-            <p className="text-[11px] text-stone-500 mt-1">
-              Permisos Tukichef: {EMPLOYEE_TYPE_LABELS[employeeType] ?? employeeType}. No usa roles del panel ERP.
-            </p>
+            <label className="block text-xs font-medium text-stone-600 mb-1">Rol *</label>
+            {rolesFailed ? (
+              <p className="text-xs text-red-700 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
+                No se pudieron cargar los roles. Cierre y vuelva a intentar.
+              </p>
+            ) : (
+              <RestaurantRoleSelect roles={roles} value={roleId} onChange={setRoleId} disabled={!rolesLoaded} />
+            )}
           </div>
-          {customRoles.length > 0 && (
-            <div>
-              <label className="block text-xs font-medium text-stone-600 mb-1">Rol personalizado</label>
-              <select
-                className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm"
-                value={roleId}
-                onChange={(e) => setRoleId(Number(e.target.value))}
-              >
-                <option value={0}>Ninguno (permisos del rol de arriba)</option>
-                {customRoles.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-              <p className="text-[11px] text-stone-500 mt-1">Si elige uno, sus permisos reemplazan a los del rol de arriba.</p>
-            </div>
-          )}
           <div>
             <label className="block text-xs font-medium text-stone-600 mb-1">PIN de acceso *</label>
             <input

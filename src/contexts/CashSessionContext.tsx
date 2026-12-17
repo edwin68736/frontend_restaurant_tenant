@@ -32,7 +32,7 @@ const CashSessionContext = createContext<CashSessionContextValue | undefined>(un
 export function canChargeCashByRole(employeeType: string, permissions: string[]): boolean {
   const et = employeeType.toLowerCase()
   if (et === 'waiter' || et === 'mozo') return false
-  return hasPermission(permissions, 'c.v') || ['cashier', 'admin', 'supervisor'].includes(et)
+  return hasPermission(permissions, 'c.v') || hasPermission(permissions, 'o.ch')
 }
 
 export function CashSessionProvider({ children }: { children: ReactNode }) {

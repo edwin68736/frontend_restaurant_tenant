@@ -46,7 +46,7 @@ export interface RestaurantStaffManagementRow {
   branch_ids?: number[]
   branch_names?: string[]
   role_edit_locked?: boolean
-  /** Rol propio de Tukichef asignado (ausente = plantilla por tipo). */
+  /** Rol de Tukichef asignado (de sistema o propio). Ausente solo en filas antiguas sin migrar. */
   role_id?: number
   /** Solo en el listado de eliminados. */
   deleted_at?: string
@@ -62,6 +62,8 @@ export interface RestaurantRole {
   is_system: boolean
   permissions: string[]
   staff_count: number
+  /** Rol de sistema con permisos distintos a los originales (se puede restaurar). */
+  modified?: boolean
 }
 
 export interface RestaurantPermissionDef {
@@ -213,6 +215,9 @@ export const restaurantService = {
 
   updateRole: (id: number, body: RestaurantRoleInput) =>
     api.put<{ data: RestaurantRole }>(`/api/restaurant/roles/${id}`, body).then((r) => r.data.data),
+
+  restoreRole: (id: number) =>
+    api.post<{ data: RestaurantRole }>(`/api/restaurant/roles/${id}/restore`).then((r) => r.data.data),
 
   deleteRole: (id: number) => api.delete(`/api/restaurant/roles/${id}`).then((r) => r.data),
 
