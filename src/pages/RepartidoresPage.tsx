@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Plus, Pencil, Trash2, X } from 'lucide-react'
+import { useAuth } from '@/contexts/AuthContext'
+import { hasPermission } from '@/utils/restaurantPermissions'
 import { restaurantService } from '@/services/restaurant.service'
 import type { DeliveryCompany, DeliveryDriver } from '@/types/restaurantOrder'
 import { PageShell } from '@/components/layout/PageShell'
@@ -31,6 +33,9 @@ function companyName(d: DeliveryDriver): string {
 }
 
 export default function RepartidoresPage() {
+  const { restaurantPermissions } = useAuth()
+  // El servidor exige «Gestionar carta» (g.p) para crear/editar/borrar; sin él la página es solo de consulta.
+  const canManage = hasPermission(restaurantPermissions, 'g.p') || hasPermission(restaurantPermissions, 's.m')
   const [drivers, setDrivers] = useState<DeliveryDriver[]>([])
   const [companies, setCompanies] = useState<DeliveryCompany[]>([])
   const [loading, setLoading] = useState(true)
@@ -219,13 +224,13 @@ export default function RepartidoresPage() {
     <PageShell
       title="Repartidores"
       actions={
-        <button
+        canManage ? <button
           type="button"
           onClick={openCreate}
           className="inline-flex items-center gap-2 px-4 py-2 bg-rest-600 text-white rounded-xl text-sm font-medium hover:bg-rest-700"
         >
           <Plus size={16} /> Nuevo repartidor
-        </button>
+        </button> : undefined
       }
     >
       <div className="mb-6 bg-white rounded-2xl border border-stone-200 p-4">
@@ -246,7 +251,7 @@ export default function RepartidoresPage() {
               <span className="truncate max-w-[7.5rem] sm:max-w-[9rem]" title={c.name}>
                 {c.name}
               </span>
-              <button
+              {canManage && <button
                 type="button"
                 onClick={() => openEditCompany(c)}
                 className="inline-flex items-center justify-center p-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300/80 hover:bg-amber-200"
@@ -254,8 +259,8 @@ export default function RepartidoresPage() {
                 aria-label={`Editar ${c.name}`}
               >
                 <Pencil size={12} strokeWidth={2.5} />
-              </button>
-              <button
+              </button>}
+              {canManage && <button
                 type="button"
                 onClick={() => openDeleteCompany(c)}
                 className="inline-flex items-center justify-center p-1 rounded-full bg-red-100 text-red-700 border border-red-300/80 hover:bg-red-200"
@@ -263,14 +268,14 @@ export default function RepartidoresPage() {
                 aria-label={`Eliminar ${c.name}`}
               >
                 <Trash2 size={12} strokeWidth={2.5} />
-              </button>
+              </button>}
             </div>
           ))}
           {companies.length === 0 && (
             <span className="text-xs text-stone-400">Sin empresas registradas.</span>
           )}
         </div>
-        <div className="flex gap-2 max-w-md">
+        {canManage && <div className="flex gap-2 max-w-md">
           <input
             value={newCompanyName}
             onChange={(e) => setNewCompanyName(e.target.value)}
@@ -284,7 +289,7 @@ export default function RepartidoresPage() {
           >
             Agregar
           </button>
-        </div>
+        </div>}
       </div>
 
       {loading ? (
@@ -321,7 +326,7 @@ export default function RepartidoresPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <button
+                    {canManage && <><button
                       type="button"
                       onClick={() => openEdit(d)}
                       className="p-2 rounded-lg hover:bg-rest-50 text-stone-600"
@@ -334,7 +339,7 @@ export default function RepartidoresPage() {
                       className="p-2 rounded-lg hover:bg-red-50 text-stone-600"
                     >
                       <Trash2 size={16} />
-                    </button>
+                    </button></>}
                   </td>
                 </tr>
               ))}
