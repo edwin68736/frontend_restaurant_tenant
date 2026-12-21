@@ -7,6 +7,7 @@ import { BranchCheckoutSeriesProvider } from '@/contexts/BranchCheckoutSeriesCon
 import { CashSessionProvider } from '@/contexts/CashSessionContext'
 import { BackendConnectivityProvider } from '@/contexts/BackendConnectivityContext'
 import { FeatureProvider } from '@/contexts/FeatureContext'
+import { UpdateNotice } from '@/lib/updates/UpdateNotice'
 import { NativeShellProvider } from '@/providers/NativeShellProvider'
 import { TenantBindingProvider } from '@/contexts/TenantBindingContext'
 import './index.css'
@@ -25,6 +26,7 @@ createRoot(document.getElementById('root')!).render(
                 <BackendConnectivityProvider>
                   <CashSessionProvider>
                     <App />
+                    <UpdateNotice />
                   </CashSessionProvider>
                 </BackendConnectivityProvider>
               </BranchCheckoutSeriesProvider>

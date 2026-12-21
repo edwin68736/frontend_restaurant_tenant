@@ -30,12 +30,24 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/icon.ico",
       "icons/icon.png"
     ]
   },
-  "plugins": {},
-  "mainBinaryName": "tukichef-1.8.1"
+  "plugins": {
+    "updater": {
+      "pubkey": "SIN-CLAVE-PUBLICA-TODAVIA (el instalador real se compila con tauri.updater.conf.json; ver docs/app-releases/README.md)",
+      "endpoints": [
+        "https://api.tukifac.com/api/public/app-releases/tauri/tukichef/{{target}}/{{arch}}/{{current_version}}"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  },
+  "mainBinaryName": "tukichef-1.9.0"
 }
