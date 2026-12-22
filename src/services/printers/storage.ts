@@ -34,6 +34,8 @@ export function normalizeSlot(raw: Partial<PrinterConfig> | undefined): PrinterC
     networkPrinterLabel: String(raw?.networkPrinterLabel ?? '').trim(),
     bluetoothName: String(raw?.bluetoothName ?? '').trim(),
     bluetoothMac: String(raw?.bluetoothMac ?? '').trim(),
+    btSpeed: raw?.btSpeed === 'normal' || raw?.btSpeed === 'slow' || raw?.btSpeed === 'veryslow' ? raw.btSpeed : 'auto',
+    btCutMode: raw?.btCutMode === 'full' || raw?.btCutMode === 'none' ? raw.btCutMode : 'standard',
     openDrawerOnPrint: raw?.openDrawerOnPrint === true,
     printOnCancel: raw?.printOnCancel === true,
   }
@@ -51,6 +53,8 @@ function emptySlot(): PrinterConfig {
     networkPrinterLabel: '',
     bluetoothName: '',
     bluetoothMac: '',
+    btSpeed: 'auto',
+    btCutMode: 'standard',
     openDrawerOnPrint: false,
     printOnCancel: false,
   }
