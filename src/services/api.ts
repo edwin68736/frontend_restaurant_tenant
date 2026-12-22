@@ -225,9 +225,14 @@ api.interceptors.request.use((config) => {
 
   const slug = getTenantSlug()
   if (slug) config.headers['X-Tenant-Slug'] = slug
+  // El servidor aplica aquí la sucursal «dueña» de cada plato (carta del restaurante); el ERP (Tukifac) no la usa.
+  config.headers[CLIENT_APP_HEADER] = CLIENT_APP_TUKICHEF
 
   return config
 })
+
+const CLIENT_APP_HEADER = 'X-Client-App'
+const CLIENT_APP_TUKICHEF = 'tukichef'
 
 export const SESSION_EXPIRED_EVENT = 'tukichef-session-expired'
 /** BRANCH_REQUIRED / BRANCH_FORBIDDEN del backend: BranchProvider refresca el contexto de sucursal. */
@@ -399,6 +404,7 @@ export function buildAuthHeaders(): Record<string, string> {
   if (token) headers.Authorization = `Bearer ${token}`
   const slug = getTenantSlug()
   if (slug) headers['X-Tenant-Slug'] = slug
+  headers[CLIENT_APP_HEADER] = CLIENT_APP_TUKICHEF
   if (isDevelopmentMode()) {
     const origin = getResolvedTenantApiUrl()
     if (origin) headers['X-Tenant-Api-Origin'] = normalizeApiOrigin(origin)
