@@ -88,6 +88,15 @@ export function cartLineBasePrice(line: PosCartLine): number {
 }
 
 /**
+ * ¿Se puede editar el precio unitario de la línea? Manual: siempre. Del catálogo: solo con el permiso de precio, o si
+ * el producto no tiene precio configurado (sin eso no se podría vender).
+ */
+export function canEditCartLinePrice(line: PosCartLine, allowSalePriceEdit: boolean): boolean {
+  if (line.kind === 'manual') return true
+  return allowSalePriceEdit || !(cartLineBasePrice(line) > 0)
+}
+
+/**
  * true si la línea no tiene un precio de venta real. No hay excepción por bonificación: en
  * afectación '15' lo que se cobra al cliente se fuerza a 0 en el checkout (ver
  * cartLineTaxTotals/isBonificacionGravada más abajo), pero el precio unitario/de referencia

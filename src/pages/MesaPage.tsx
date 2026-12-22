@@ -64,6 +64,7 @@ import {
   buildCatalogConfigureKey,
   cartLineHasMissingPrice,
   cartLineKey,
+  canEditCartLinePrice,
   cartLineLabel,
   cartLineTotal,
   cartLineUnitPrice,
@@ -107,7 +108,7 @@ import {
 } from '@/utils/checkoutDiscount'
 import { nonCashOverpay, paidCoversTotal, roundSunat, sumMoney, syncSinglePaymentAmount } from '@/utils/money'
 import { formatMoney, formatSoles } from '@/utils/format'
-import { canApplyCheckoutDiscount, canCancelComanda } from '@/utils/restaurantPermissions'
+import { canApplyCheckoutDiscount, canCancelComanda, canEditSalePrice } from '@/utils/restaurantPermissions'
 import { FloatingCartButton } from '@/components/restaurant/FloatingCartButton'
 import { MobileCartDrawer } from '@/components/restaurant/MobileCartDrawer'
 import { QuickContactCreateModal } from '@/components/contacts/QuickContactCreateModal'
@@ -119,6 +120,7 @@ import { checkoutErrorMessage } from '@/utils/networkErrors'
 export default function MesaPage() {
   const { canAccess, employeeType, restaurantPermissions, user: authUser } = useAuth()
   const allowCheckoutDiscount = canApplyCheckoutDiscount(restaurantPermissions, employeeType)
+  const allowSalePriceEdit = canEditSalePrice(restaurantPermissions, employeeType)
   const { activeBranchId, activeBranch } = useBranch()
   const {
     checkoutSeries,
@@ -426,6 +428,7 @@ export default function MesaPage() {
     )
   }
   const setCartUnitPrice = (index: number, raw: string) => {
+    if (!canEditCartLinePrice(cart[index], allowSalePriceEdit)) return
     const parsed = Number.parseFloat(raw.replace(',', '.'))
     if (Number.isNaN(parsed) || parsed < 0) return
     setCart((c) =>
@@ -1162,7 +1165,7 @@ export default function MesaPage() {
         onQtyChange={(d) => setQty(i, item.quantity + d)}
         onQtySet={(qty) => setQty(i, qty)}
         onNotesChange={(n) => setCartNotes(i, n)}
-        onUnitPriceChange={(v) => setCartUnitPrice(i, v)}
+        onUnitPriceChange={canEditCartLinePrice(item, allowSalePriceEdit) ? (v) => setCartUnitPrice(i, v) : undefined}
         showNotes
       />
     ))

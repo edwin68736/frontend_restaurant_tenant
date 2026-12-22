@@ -52,7 +52,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useBranch, useOnBranchChange } from '@/contexts/BranchContext'
 import { useBranchCheckoutSeries } from '@/contexts/BranchCheckoutSeriesContext'
 import { useCashSession } from '@/contexts/CashSessionContext'
-import { canApplyCheckoutDiscount, canCancelOrder } from '@/utils/restaurantPermissions'
+import { canApplyCheckoutDiscount, canCancelOrder, canEditSalePrice } from '@/utils/restaurantPermissions'
 import {
   getConfiguredPrinter,
   isAutoPrintEnabled,
@@ -76,6 +76,7 @@ import {
   buildCatalogConfigureKey,
   cartLineHasMissingPrice,
   cartLineKey,
+  canEditCartLinePrice,
   cartLineLabel,
   cartLineTaxTotals,
   cartLineTotal,
@@ -151,6 +152,7 @@ export default function POSPage() {
   } = useBranchCheckoutSeries()
   const { session: myCashSession, canChargeCash } = useCashSession()
   const allowCheckoutDiscount = canApplyCheckoutDiscount(restaurantPermissions, employeeType)
+  const allowSalePriceEdit = canEditSalePrice(restaurantPermissions, employeeType)
   const allowCancelOrder = canCancelOrder(restaurantPermissions, employeeType)
   const [categories, setCategories] = useState<Category[]>([])
   const [categoryFilter, setCategoryFilter] = useState<number | null>(null)
@@ -1097,6 +1099,7 @@ export default function POSPage() {
     )
   }
   const setCartUnitPrice = (index: number, raw: string) => {
+    if (!canEditCartLinePrice(cart[index], allowSalePriceEdit)) return
     const parsed = Number.parseFloat(raw.replace(',', '.'))
     if (Number.isNaN(parsed) || parsed < 0) return
     setCart((c) =>
@@ -1117,7 +1120,7 @@ export default function POSPage() {
         onQtyChange={(d) => setQty(i, item.quantity + d)}
         onQtySet={(qty) => setQty(i, qty)}
         onNotesChange={(n) => setCartNotes(i, n)}
-        onUnitPriceChange={(v) => setCartUnitPrice(i, v)}
+        onUnitPriceChange={canEditCartLinePrice(item, allowSalePriceEdit) ? (v) => setCartUnitPrice(i, v) : undefined}
         showNotes={isRestaurantOrder}
       />
     ))

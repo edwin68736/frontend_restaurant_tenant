@@ -151,6 +151,20 @@ export function canCancelOrder(
   return canCancelComanda(permissions, employeeType)
 }
 
+/** Modificar el precio de venta de un producto del catálogo al vender (restaurantperm.OrdersPrice). */
+export const PERM_ORDERS_PRICE = 'o.pr'
+
+/**
+ * Puede cambiar el precio de venta de los productos registrados. No afecta a los productos manuales (su precio
+ * siempre lo escribe quien vende). Administra (s.m) también puede; el servidor aplica la misma regla.
+ */
+export function canEditSalePrice(
+  permissions: string[] | null | undefined,
+  _employeeType?: string | null,
+): boolean {
+  return hasPermission(permissions, PERM_ORDERS_PRICE) || hasPermission(permissions, 's.m')
+}
+
 /** Descuento en cobro: mismo criterio que generar venta (no usa roles del panel tenant). */
 export function canApplyCheckoutDiscount(
   permissions: string[] | null | undefined,
