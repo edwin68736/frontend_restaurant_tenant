@@ -51,11 +51,11 @@ describe('printKitchenCancellation', () => {
     expect(sent).toHaveLength(0)
   })
 
-  it('no imprime ítems que nunca se imprimieron en la comanda', async () => {
+  it('imprime aunque la marca «impreso» esté desactualizada en pantalla', async () => {
     save(true)
     const ok = await printKitchenCancellation({ items: [{ comanda: mk(1, 'Lomo', 'cocina', false), orderNumber: 7 }], labels, reason: 'x' })
-    expect(ok).toBe(false)
-    expect(sent).toHaveLength(0)
+    expect(ok).toBe(true)
+    expect(sent).toHaveLength(1)
   })
 
   it('un ticket por área, en la impresora del área, con ANULADO, motivo y quién anuló', async () => {

@@ -226,8 +226,13 @@ export async function printKitchenCancellation(params: {
 }): Promise<boolean> {
   try {
     if (!isNativePrintAvailable() || !isComandaCancelPrintEnabled()) return false
-    const sent = params.items.filter((i) => i.comanda.printed || i.comanda.printed_at)
-    if (sent.length === 0) return false
+    // Todo ítem anulado ya fue enviado a cocina (la anulación solo existe tras el envío); la marca «impreso»
+    // no sirve de filtro: se lee de datos cargados antes de imprimir y queda desactualizada.
+    const sent = params.items
+    if (sent.length === 0) {
+      toast.info('No hay ítems para imprimir en la anulación')
+      return false
+    }
     if (!getConfiguredComandaDefaultPrinter()) {
       toast.info('Activa y configura la impresora de comandas para imprimir anulaciones')
       return false
@@ -277,6 +282,7 @@ export async function printKitchenCancellation(params: {
         }
       }
     }
+    if (printed > 0 && failed === 0) toast.success('Ticket de anulación enviado a la impresora')
     if (failed > 0) toast.error('La anulación se registró, pero no se pudo imprimir el ticket de anulación')
     return printed > 0
   } catch (e) {
