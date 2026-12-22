@@ -48,6 +48,8 @@ import {
   getActiveSessionOrders,
   getOrderRoundHistory,
   countCancellableComandas,
+  collectCancellableComandas,
+  sessionComandaPrintLabels,
   groupedComandaLineTaxTotals,
   groupedComandaLineTotal,
   pendingComandas,
@@ -85,7 +87,7 @@ import { CartClearButton } from '@/components/pos/CartClearButton'
 import { playCartAddSound, playCartClearSound, playCartRemoveSound } from '@/utils/cartSounds'
 import { ComandaLineDisplay } from '@/components/pos/ComandaLineDisplay'
 import { ComandaNoteEditor } from '@/components/pos/ComandaNoteEditor'
-import { printAllKitchenRounds, printKitchenRound } from '@/utils/kitchenPrint'
+import { printAllKitchenRounds, printKitchenCancellation, printKitchenRound } from '@/utils/kitchenPrint'
 import { KitchenRoundHistoryModal } from '@/components/restaurant/KitchenRoundHistoryModal'
 import { VoidOrderPinModal } from '@/components/restaurant/VoidOrderPinModal'
 import { POSCheckoutModal, type CheckoutPaymentLine } from '@/components/pos/POSCheckoutModal'
@@ -115,7 +117,7 @@ import { useFlyToCart } from '@/hooks/useFlyToCart'
 import { checkoutErrorMessage } from '@/utils/networkErrors'
 
 export default function MesaPage() {
-  const { canAccess, employeeType, restaurantPermissions } = useAuth()
+  const { canAccess, employeeType, restaurantPermissions, user: authUser } = useAuth()
   const allowCheckoutDiscount = canApplyCheckoutDiscount(restaurantPermissions, employeeType)
   const { activeBranchId, activeBranch } = useBranch()
   const {
@@ -1107,8 +1109,15 @@ export default function MesaPage() {
     if (!anulPin.trim()) { toast.error('Ingresa el PIN de seguridad'); return }
     setAdding(true)
     try {
+      const roundNumber = session?.orders?.find((o) => o.id === anulComanda.order_id)?.order_number ?? 0
       await restaurantService.cancelComanda(anulComanda.id, anulReason.trim(), anulPin)
       toast.success('Comanda anulada')
+      void printKitchenCancellation({
+        items: [{ comanda: anulComanda, orderNumber: roundNumber }],
+        labels: sessionComandaPrintLabels(session, session?.order_code ?? ''),
+        reason: anulReason.trim(),
+        cancelledBy: authUser?.name,
+      })
       setAnulComanda(null)
       setAnulReason('')
       setAnulPin('')
@@ -1937,6 +1946,10 @@ export default function MesaPage() {
         onConfirm={async (reason, pin) => {
           if (!voidComandasTarget || !id) return
           try {
+            const toPrint = collectCancellableComandas(
+              session,
+              voidComandasTarget.mode === 'round' ? voidComandasTarget.orderId : undefined,
+            )
             const res = await restaurantService.cancelAllComandas(id, {
               reason: reason.trim(),
               pin: pin.trim(),
@@ -1949,6 +1962,12 @@ export default function MesaPage() {
                 ? '1 ítem anulado'
                 : `${res.data?.cancelled_count ?? 0} ítems anulados`,
             )
+            void printKitchenCancellation({
+              items: toPrint,
+              labels: sessionComandaPrintLabels(session, session?.order_code ?? ''),
+              reason: reason.trim(),
+              cancelledBy: authUser?.name,
+            })
             setVoidComandasTarget(null)
             refreshStock()
             load({ silent: true })

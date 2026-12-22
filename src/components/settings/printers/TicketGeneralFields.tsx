@@ -6,9 +6,11 @@ type Props = {
   paperOptions: SearchableSelectOption[]
   onChange: (patch: Partial<PrinterConfig>) => void
   showAutoPrint?: boolean
+  /** Solo en la impresora de comandas por defecto. */
+  showPrintOnCancel?: boolean
 }
 
-export function TicketGeneralFields({ cfg, paperOptions, onChange, showAutoPrint = true }: Props) {
+export function TicketGeneralFields({ cfg, paperOptions, onChange, showAutoPrint = true, showPrintOnCancel = false }: Props) {
   return (
     <div className="rounded-xl border border-dashed border-stone-200 p-4 space-y-3">
       <div>
@@ -41,6 +43,23 @@ export function TicketGeneralFields({ cfg, paperOptions, onChange, showAutoPrint
           </label>
         )}
       </div>
+      {showPrintOnCancel && (
+        <label className="flex items-start gap-2 text-sm text-stone-700 select-none">
+          <input
+            type="checkbox"
+            checked={Boolean(cfg.printOnCancel)}
+            onChange={(e) => onChange({ printOnCancel: e.target.checked })}
+            className="h-4 w-4 mt-0.5 accent-rest-600"
+          />
+          <span>
+            Imprimir ticket cuando se anule una comanda
+            <span className="block text-xs text-stone-500">
+              Sale «ANULADO» en la impresora del área que recibió el ítem. Solo si esta computadora o dispositivo
+              es el que anula y el ítem ya se había enviado a cocina.
+            </span>
+          </span>
+        </label>
+      )}
     </div>
   )
 }

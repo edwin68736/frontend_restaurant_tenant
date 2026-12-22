@@ -69,8 +69,8 @@ import { MobileCartDrawer } from '@/components/restaurant/MobileCartDrawer'
 import { useFlyToCart } from '@/hooks/useFlyToCart'
 import { isCapacitorNative } from '@/lib/app'
 import { PosBarcodeScannerModal } from '@/components/pos/PosBarcodeScannerModal'
-import { cartToOrderItems, collectCheckoutLineTaxTotals, comandaLineTotal, countCancellableComandas, formatPrecuentaIssueDate, getActiveKitchenRounds, getOrderRoundHistory, precuentaApiLineToPrintItem, type KitchenRound } from '@/utils/posOrderHelpers'
-import { printAllKitchenRounds, printKitchenRound } from '@/utils/kitchenPrint'
+import { cartToOrderItems, collectCheckoutLineTaxTotals, comandaLineTotal, collectCancellableComandas, countCancellableComandas, formatPrecuentaIssueDate, sessionComandaPrintLabels, getActiveKitchenRounds, getOrderRoundHistory, precuentaApiLineToPrintItem, type KitchenRound } from '@/utils/posOrderHelpers'
+import { printAllKitchenRounds, printKitchenCancellation, printKitchenRound } from '@/utils/kitchenPrint'
 import {
   applyCatalogLineUnitPrice,
   buildCatalogConfigureKey,
@@ -138,7 +138,7 @@ function readScannerModePreference(): boolean {
 
 export default function POSPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { employeeType, restaurantPermissions } = useAuth()
+  const { employeeType, restaurantPermissions, user: authUser } = useAuth()
   const { activeBranchId, activeBranch, resetEpoch } = useBranch()
   const {
     checkoutSeries,
@@ -2234,6 +2234,10 @@ export default function POSPage() {
         onConfirm={async (reason, pin) => {
           if (!voidComandasTarget || !activeSessionId) return
           try {
+            const toPrint = collectCancellableComandas(
+              sessionDetail,
+              voidComandasTarget.mode === 'round' ? voidComandasTarget.orderId : undefined,
+            )
             const res = await restaurantService.cancelAllComandas(activeSessionId, {
               reason: reason.trim(),
               pin: pin.trim(),
@@ -2246,6 +2250,12 @@ export default function POSPage() {
                 ? '1 ítem anulado'
                 : `${res.data?.cancelled_count ?? 0} ítems anulados`,
             )
+            void printKitchenCancellation({
+              items: toPrint,
+              labels: sessionComandaPrintLabels(sessionDetail, sessionDetail?.order_code ?? orderCode),
+              reason: reason.trim(),
+              cancelledBy: authUser?.name,
+            })
             setVoidComandasTarget(null)
             refreshStock()
             const refreshed = await loadSession(activeSessionId)

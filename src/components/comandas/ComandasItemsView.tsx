@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { Check, Package, Play, Trash2 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { restaurantService, type KitchenComanda } from '@/services/restaurant.service'
+import { printKitchenCancellation } from '@/utils/kitchenPrint'
 import { canCancelComanda } from '@/utils/restaurantPermissions'
 import type { ComandasKitchenProps } from '@/components/comandas/comandasKitchenProps'
 import { REST_PAGE_MODAL_Z } from '@/utils/restaurantUiLayers'
@@ -67,7 +68,7 @@ function statusBadgeClass(status: string): string {
 }
 
 export function ComandasItemsView({ comandas, loading, onReload }: ComandasKitchenProps) {
-  const { restaurantPermissions, employeeType } = useAuth()
+  const { restaurantPermissions, employeeType, user: authUser } = useAuth()
   const allowCancel = canCancelComanda(restaurantPermissions, employeeType)
   const [filter, setFilter] = useState<ComandaStatus>('pendiente')
   const [anullModal, setAnullModal] = useState<KitchenComanda | null>(null)
@@ -109,6 +110,24 @@ export function ComandasItemsView({ comandas, loading, onReload }: ComandasKitch
     try {
       await restaurantService.cancelComanda(anullModal.id, anullReason, anullPin)
       toast.success('Comanda anulada')
+      const k = anullModal
+      const isTable = k.order_type !== 'delivery' && k.order_type !== 'takeaway' && k.table_name
+      void printKitchenCancellation({
+        items: [{ comanda: k, orderNumber: k.order_number ?? 0 }],
+        labels: isTable
+          ? {
+              tableName: k.floor_name ? `${k.table_name} (${k.floor_name})` : (k.table_name ?? null),
+              waiterName: k.waiter_name ?? null,
+            }
+          : {
+              tableName: `${k.order_type === 'delivery' ? 'Delivery' : 'Para llevar'} ${k.order_code ?? ''}`.trim(),
+              tableLabel: '',
+              waiterName: k.customer_name ?? null,
+              waiterLabel: 'CLIENTE',
+            },
+        reason: anullReason.trim(),
+        cancelledBy: authUser?.name,
+      })
       setAnullModal(null)
       setAnullPin('')
       setAnullReason('')

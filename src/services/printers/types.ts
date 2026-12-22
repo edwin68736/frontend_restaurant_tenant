@@ -17,6 +17,8 @@ export type PrinterConfig = {
   bluetoothMac?: string
   /** Solo aplica al slot "documentos": abre el cajón de dinero (vía la impresora) al imprimir boleta/factura/nota de venta. */
   openDrawerOnPrint?: boolean
+  /** Solo slot «comandas por defecto»: imprime un ticket «ANULADO» al anular ítems ya enviados a cocina. Default false. */
+  printOnCancel?: boolean
 }
 
 export type StoredPrinterSettings = {

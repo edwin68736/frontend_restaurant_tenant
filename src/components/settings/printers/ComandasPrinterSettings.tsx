@@ -178,6 +178,7 @@ export function ComandasPrinterSettings({
           onRefreshPrinters={onRefreshPrinters}
           onChange={onDefaultChange}
           showAutoPrint
+          showPrintOnCancel
         />
       </PrinterSettingsSection>
 

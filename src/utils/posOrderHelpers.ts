@@ -190,6 +190,22 @@ export function countCancellableComandas(detail: SessionDetail | null, orderId?:
   return count
 }
 
+/** Ítems que `cancelAllComandas` va a anular (mismo criterio que el backend), con su número de ronda. */
+export function collectCancellableComandas(
+  detail: SessionDetail | null,
+  orderId?: number,
+): { comanda: Comanda; orderNumber: number }[] {
+  const out: { comanda: Comanda; orderNumber: number }[] = []
+  for (const ord of detail?.orders ?? []) {
+    if (orderId != null && orderId > 0 && ord.id !== orderId) continue
+    for (const c of ord.comandas ?? []) {
+      if (c.cancelled_at || c.status === 'entregada' || c.billed_at) continue
+      out.push({ comanda: c, orderNumber: ord.order_number })
+    }
+  }
+  return out
+}
+
 /** Pedidos de sesión con solo comandas activas (no anuladas). */
 export function getActiveSessionOrders(detail: SessionDetail | null) {
   if (!detail?.orders?.length) return []

@@ -16,6 +16,7 @@ type Props = {
   onRefreshPrinters: () => void
   onChange: (patch: Partial<PrinterConfig>) => void
   showAutoPrint?: boolean
+  showPrintOnCancel?: boolean
   compact?: boolean
 }
 
@@ -27,6 +28,7 @@ export function PrinterConfigEditor({
   onRefreshPrinters,
   onChange,
   showAutoPrint = true,
+  showPrintOnCancel = false,
   compact = false,
 }: Props) {
   const modes = availableConnectionModes()
@@ -61,6 +63,7 @@ export function PrinterConfigEditor({
         paperOptions={paperOptions}
         onChange={onChange}
         showAutoPrint={showAutoPrint}
+        showPrintOnCancel={showPrintOnCancel}
       />
 
       {!ready && (

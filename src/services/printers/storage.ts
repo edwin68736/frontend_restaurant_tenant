@@ -35,6 +35,7 @@ export function normalizeSlot(raw: Partial<PrinterConfig> | undefined): PrinterC
     bluetoothName: String(raw?.bluetoothName ?? '').trim(),
     bluetoothMac: String(raw?.bluetoothMac ?? '').trim(),
     openDrawerOnPrint: raw?.openDrawerOnPrint === true,
+    printOnCancel: raw?.printOnCancel === true,
   }
   return { ...slot, connection: effectiveConnection(slot) }
 }
@@ -51,6 +52,7 @@ function emptySlot(): PrinterConfig {
     bluetoothName: '',
     bluetoothMac: '',
     openDrawerOnPrint: false,
+    printOnCancel: false,
   }
 }
 

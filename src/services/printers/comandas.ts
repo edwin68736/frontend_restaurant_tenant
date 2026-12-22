@@ -34,6 +34,11 @@ export function isComandaAutoPrintEnabled(): boolean {
   return loadStoredPrinterSettings().comandasDefault.autoPrint !== false
 }
 
+/** Interruptor global (impresora por defecto): imprimir ticket al anular comandas. Apagado por defecto. */
+export function isComandaCancelPrintEnabled(): boolean {
+  return loadStoredPrinterSettings().comandasDefault.printOnCancel === true
+}
+
 export function hasAnyComandaPrinterConfigured(): boolean {
   if (getConfiguredComandaDefaultPrinter()) return true
   const byArea = loadStoredPrinterSettings().comandasByArea

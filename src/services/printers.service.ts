@@ -87,6 +87,7 @@ export {
   getConfiguredComandaDefaultPrinter,
   getConfiguredComandaPrinter,
   isComandaAutoPrintEnabled,
+  isComandaCancelPrintEnabled,
 } from '@/services/printers/comandas'
 export { isPrinterConfigReady, resolvePrinterConfig } from '@/services/printers/resolve'
 export { isNativePrintAvailable, sendEscPosPayload } from '@/services/printers/transport'
@@ -407,6 +408,90 @@ export function buildComandaEscPos(input: {
   }
 
   escposPushTextLine(out, '-'.repeat(cols))
+  escposPushTextLine(out, '')
+  escposPushTextLine(out, '')
+  out.push(...escposCutPartial())
+  return new Uint8Array(out)
+}
+
+/** Ticket de anulación de comanda para cocina/barra: leyenda grande «ANULADO» y los ítems a NO preparar. */
+export function buildCancelComandaEscPos(input: {
+  tableName?: string | null
+  tableLabel?: string
+  orderNumber?: number | null
+  waiterName?: string | null
+  waiterLabel?: string
+  reason?: string | null
+  cancelledBy?: string | null
+  items: { productName: string; quantity: number; notes?: string | null; modifierLines?: string[] }[]
+  paperWidthMm: PrinterPaperWidth
+}): Uint8Array {
+  const cols = columnsForWidth(input.paperWidthMm)
+  const { textSize } = loadComandaPrintLayoutSettings()
+  const sizeMul = textSize === 'mediano' ? 1 : 2
+  const bigCols = sizeMul === 1 ? cols : Math.max(12, Math.floor(cols / 2))
+  const out: number[] = []
+  out.push(...escposInit())
+
+  out.push(...escposAlign('center'))
+  out.push(...escposBold(true))
+  out.push(...escposSize(2, 2))
+  escposPushTextLine(out, '*ANULADO*')
+  escposPushTextLine(out, 'COMANDA')
+  out.push(...escposBold(false))
+  out.push(...escposSize(1, 1))
+  escposPushTextLine(out, formatComandaPrintDateTime())
+
+  out.push(...escposAlign('left'))
+  escposPushTextLine(out, '-'.repeat(cols))
+  out.push(...escposBold(true))
+  out.push(...escposSize(sizeMul, sizeMul))
+  if (input.tableName) {
+    const label = input.tableLabel ?? 'MESA'
+    const text = label ? `${label}: ${input.tableName}` : input.tableName
+    for (const line of wrapText(text, bigCols)) escposPushTextLine(out, line)
+  }
+  if (input.orderNumber != null) escposPushTextLine(out, `PEDIDO: #${input.orderNumber}`)
+  if (input.waiterName) {
+    const label = input.waiterLabel ?? 'MOZO'
+    const text = label ? `${label}: ${input.waiterName}` : input.waiterName
+    for (const line of wrapText(text, bigCols)) escposPushTextLine(out, line)
+  }
+  out.push(...escposBold(false))
+  out.push(...escposSize(1, 1))
+  escposPushTextLine(out, '-'.repeat(cols))
+
+  for (const it of input.items) {
+    const qty = String(it.quantity ?? 0).replace(/\.0+$/, '')
+    const head = `${qty}x `
+    const wrapped = wrapText(String(it.productName ?? '').trim(), Math.max(6, bigCols - head.length))
+    out.push(...escposBold(true))
+    out.push(...escposSize(sizeMul, sizeMul))
+    escposPushTextLine(out, `${head}${wrapped[0] ?? ''}`)
+    for (const w of wrapped.slice(1)) escposPushTextLine(out, `${' '.repeat(head.length)}${w}`)
+    out.push(...escposBold(false))
+    out.push(...escposSize(1, 1))
+    for (const mod of it.modifierLines ?? []) {
+      const line = String(mod).trim()
+      if (!line) continue
+      for (const w of wrapText(line, cols - 4)) escposPushTextLine(out, `  * ${w}`)
+    }
+    const note = String(it.notes ?? '').trim()
+    if (note) {
+      for (const w of wrapText(`Obs: ${note}`, cols - 4)) escposPushTextLine(out, `  > ${w}`)
+    }
+    escposPushTextLine(out, '')
+  }
+
+  escposPushTextLine(out, '-'.repeat(cols))
+  const reason = String(input.reason ?? '').trim()
+  if (reason) for (const w of wrapText(`Motivo: ${reason}`, cols)) escposPushTextLine(out, w)
+  const by = String(input.cancelledBy ?? '').trim()
+  if (by) for (const w of wrapText(`Anuló: ${by}`, cols)) escposPushTextLine(out, w)
+  out.push(...escposAlign('center'))
+  out.push(...escposBold(true))
+  escposPushTextLine(out, 'NO PREPARAR / RETIRAR')
+  out.push(...escposBold(false))
   escposPushTextLine(out, '')
   escposPushTextLine(out, '')
   out.push(...escposCutPartial())
@@ -854,6 +939,15 @@ export async function printComandaAuto(
   if (!cfg) return 'Impresora de comandas no configurada'
   const data = buildComandaEscPos({ ...input, paperWidthMm: cfg.paperWidthMm })
   return printRawEscPos({ ...cfg, data, docName: 'Tukichef - Comanda' })
+}
+
+export async function printCancelComandaAuto(
+  input: Omit<Parameters<typeof buildCancelComandaEscPos>[0], 'paperWidthMm'>,
+  opts: { printerConfig: PrinterConfig },
+): Promise<string> {
+  const cfg = opts.printerConfig
+  const data = buildCancelComandaEscPos({ ...input, paperWidthMm: cfg.paperWidthMm })
+  return printRawEscPos({ ...cfg, data, docName: 'Tukichef - Comanda anulada' })
 }
 
 export async function printPrecuentaAuto(input: {

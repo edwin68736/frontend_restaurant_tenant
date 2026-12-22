@@ -7,7 +7,9 @@ import {
   getConfiguredComandaDefaultPrinter,
   getConfiguredComandaPrinter,
   isAutoPrintEnabled,
+  isComandaCancelPrintEnabled,
   isNativePrintAvailable,
+  printCancelComandaAuto,
   printComandaAuto,
 } from '@/services/printers.service'
 import { sessionComandaPrintLabels } from '@/utils/posOrderHelpers'
@@ -207,4 +209,78 @@ export async function printAllKitchenRounds(params: {
   }
 
   return true
+}
+
+/**
+ * Ticket «ANULADO» al anular ítems ya enviados a cocina. Va a la MISMA impresora de área que recibió la
+ * comanda original. Es silencioso y NUNCA lanza: la anulación ya se hizo en el servidor y no depende de la
+ * impresora. Solo imprime si el interruptor global está activo y este dispositivo tiene impresora nativa
+ * (en navegador no imprime). Las líneas nunca impresas (la cocina no las recibió) se omiten.
+ */
+export async function printKitchenCancellation(params: {
+  /** Ítems anulados, cada uno con el número de ronda/pedido al que pertenece. */
+  items: { comanda: Comanda; orderNumber: number }[]
+  labels: { tableName: string | null; tableLabel?: string; waiterName: string | null; waiterLabel?: string }
+  reason: string
+  cancelledBy?: string | null
+}): Promise<boolean> {
+  try {
+    if (!isNativePrintAvailable() || !isComandaCancelPrintEnabled()) return false
+    const sent = params.items.filter((i) => i.comanda.printed || i.comanda.printed_at)
+    if (sent.length === 0) return false
+    if (!getConfiguredComandaDefaultPrinter()) {
+      toast.info('Activa y configura la impresora de comandas para imprimir anulaciones')
+      return false
+    }
+
+    const byRound = new Map<number, { comanda: Comanda; orderNumber: number }[]>()
+    for (const it of sent) {
+      const bucket = byRound.get(it.orderNumber) ?? []
+      bucket.push(it)
+      byRound.set(it.orderNumber, bucket)
+    }
+
+    let printed = 0
+    let failed = 0
+    for (const [orderNumber, roundItems] of byRound) {
+      const groups = groupLinesByPreparationArea(comandasToPrintLines(roundItems.map((i) => i.comanda)))
+      for (const [areaKey, areaLines] of groups) {
+        const prepArea = areaKey === '__default__' ? null : areaKey
+        const cfg = getConfiguredComandaPrinter(prepArea)
+        if (!cfg) {
+          failed += 1
+          continue
+        }
+        try {
+          await printCancelComandaAuto(
+            {
+              tableName: areaTicketLabel(params.labels.tableName ?? '', areaKey) || null,
+              tableLabel: params.labels.tableLabel,
+              orderNumber,
+              waiterName: params.labels.waiterName,
+              waiterLabel: params.labels.waiterLabel,
+              reason: params.reason,
+              cancelledBy: params.cancelledBy,
+              items: areaLines.map((l) => ({
+                productName: l.productName,
+                quantity: l.quantity,
+                notes: l.notes,
+                modifierLines: l.modifierLines,
+              })),
+            },
+            { printerConfig: cfg },
+          )
+          printed += 1
+        } catch (e) {
+          console.error('[cancel print error]', e)
+          failed += 1
+        }
+      }
+    }
+    if (failed > 0) toast.error('La anulación se registró, pero no se pudo imprimir el ticket de anulación')
+    return printed > 0
+  } catch (e) {
+    console.error('[cancel print error]', e)
+    return false
+  }
 }
