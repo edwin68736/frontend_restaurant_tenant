@@ -70,7 +70,7 @@ import { useFlyToCart } from '@/hooks/useFlyToCart'
 import { isCapacitorNative } from '@/lib/app'
 import { PosBarcodeScannerModal } from '@/components/pos/PosBarcodeScannerModal'
 import { cartToOrderItems, collectCheckoutLineTaxTotals, comandaLineTotal, collectCancellableComandas, countCancellableComandas, formatPrecuentaIssueDate, sessionComandaPrintLabels, getActiveKitchenRounds, getOrderRoundHistory, precuentaApiLineToPrintItem, type KitchenRound } from '@/utils/posOrderHelpers'
-import { printAllKitchenRounds, printKitchenCancellation, printKitchenRound } from '@/utils/kitchenPrint'
+import { printAllKitchenRounds, printKitchenCancellation, printKitchenRound, printSessionCancellation, snapshotSessionForCancelPrint } from '@/utils/kitchenPrint'
 import {
   applyCatalogLineUnitPrice,
   buildCatalogConfigureKey,
@@ -2185,8 +2185,10 @@ export default function POSPage() {
         onConfirm={async (reason, pin) => {
           if (!voidOrderTarget) return
           try {
+            const snapshot = await snapshotSessionForCancelPrint(voidOrderTarget.id)
             await restaurantService.cancelSession(voidOrderTarget.id, reason, pin)
             toast.success('Pedido anulado')
+            void printSessionCancellation(snapshot, reason.trim(), authUser?.name)
             refreshStock()
             const voidedId = voidOrderTarget.id
             setVoidOrderTarget(null)

@@ -12,7 +12,7 @@ import {
   printCancelComandaAuto,
   printComandaAuto,
 } from '@/services/printers.service'
-import { sessionComandaPrintLabels } from '@/utils/posOrderHelpers'
+import { collectCancellableComandas, sessionComandaPrintLabels } from '@/utils/posOrderHelpers'
 import { formatModifierLines, parseStoredModifiers } from '@/utils/productModifiers'
 
 export type KitchenPrintLine = {
@@ -283,4 +283,33 @@ export async function printKitchenCancellation(params: {
     console.error('[cancel print error]', e)
     return false
   }
+}
+
+/**
+ * Anular un pedido entero borra la sesión en el servidor, así que los ítems hay que leerlos ANTES.
+ * Devuelve la foto del pedido, o null si no hace falta (interruptor apagado, sin impresora nativa o
+ * error de lectura): en ese caso la anulación sigue su curso normal sin ticket.
+ */
+export async function snapshotSessionForCancelPrint(sessionId: number): Promise<SessionDetail | null> {
+  try {
+    if (!isNativePrintAvailable() || !isComandaCancelPrintEnabled()) return null
+    return await restaurantService.getSession(sessionId)
+  } catch {
+    return null
+  }
+}
+
+/** Imprime el ticket «ANULADO» de todo lo que cocina había recibido de un pedido ya anulado. */
+export async function printSessionCancellation(
+  snapshot: SessionDetail | null,
+  reason: string,
+  cancelledBy?: string | null,
+): Promise<boolean> {
+  if (!snapshot) return false
+  return printKitchenCancellation({
+    items: collectCancellableComandas(snapshot),
+    labels: sessionComandaPrintLabels(snapshot, snapshot.order_code ?? ''),
+    reason,
+    cancelledBy,
+  })
 }

@@ -84,3 +84,44 @@ describe('printKitchenCancellation', () => {
     }
   })
 })
+
+describe('anulación de pedido entero (sesión)', () => {
+  beforeEach(() => {
+    sent.length = 0
+    localStorage.clear()
+  })
+
+  const session = {
+    id: 9, order_code: 'M-1', order_type: 'dine_in', table_name: 'Mesa 5', waiter_name: 'Ana',
+    orders: [
+      {
+        id: 1, order_number: 7, notes: '',
+        comandas: [
+          mk(1, 'Lomo', 'cocina', true),
+          { ...mk(2, 'Pisco', 'bar', true), status: 'entregada' },
+          { ...mk(3, 'Flan', 'cocina', true), cancelled_at: '2026-12-22T10:00:00Z' },
+        ],
+      },
+    ],
+  } as never
+
+  it('imprime solo lo pendiente (no entregado ni ya anulado) con los datos del pedido', async () => {
+    save(true)
+    const { printSessionCancellation } = await import('@/utils/kitchenPrint')
+    const ok = await printSessionCancellation(session, 'Se fue el cliente', 'Luis')
+    expect(ok).toBe(true)
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toContain('Lomo')
+    expect(sent[0]).not.toContain('Pisco')
+    expect(sent[0]).not.toContain('Flan')
+    expect(sent[0]).toContain('Ana')
+  })
+
+  it('con el interruptor apagado no lee el pedido ni imprime', async () => {
+    save(false)
+    const { snapshotSessionForCancelPrint, printSessionCancellation } = await import('@/utils/kitchenPrint')
+    expect(await snapshotSessionForCancelPrint(9)).toBeNull()
+    expect(await printSessionCancellation(null, 'x')).toBe(false)
+    expect(sent).toHaveLength(0)
+  })
+})

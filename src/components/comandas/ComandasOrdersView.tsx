@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { ExternalLink, Truck, ShoppingBag, LayoutGrid, Trash2, ChefHat } from 'lucide-react'
 import { VoidOrderPinModal } from '@/components/restaurant/VoidOrderPinModal'
 import { restaurantService } from '@/services/restaurant.service'
+import { printSessionCancellation, snapshotSessionForCancelPrint } from '@/utils/kitchenPrint'
 import { useBranch } from '@/contexts/BranchContext'
 import {
   ORDER_TYPE_LABELS,
@@ -39,7 +40,7 @@ function elapsedLabel(iso: string): string {
 export function ComandasOrdersView() {
   const navigate = useNavigate()
   const { resetEpoch } = useBranch()
-  const { employeeType, restaurantPermissions } = useAuth()
+  const { employeeType, restaurantPermissions, user: authUser } = useAuth()
   const allowCancelOrder = canCancelOrder(restaurantPermissions, employeeType)
   const [tab, setTab] = useState<OrderTab>('all')
   const [orders, setOrders] = useState<RestaurantOrderSummary[]>([])
@@ -80,8 +81,10 @@ export function ComandasOrdersView() {
   const voidOrderWithPin = async (reason: string, pin: string) => {
     if (!voidOrder) return
     try {
+      const snapshot = await snapshotSessionForCancelPrint(voidOrder.id)
       await restaurantService.cancelSession(voidOrder.id, reason.trim(), pin.trim())
       toast.success('Pedido anulado y eliminado')
+      void printSessionCancellation(snapshot, reason.trim(), authUser?.name)
       setVoidOrder(null)
       load()
     } catch (e: unknown) {
