@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canEditSalePrice } from './restaurantPermissions'
 import { canEditCartLinePrice, createCatalogCartLine, createManualCartLine } from './posCart'
-import type { Product } from '@/types'
+import type { Product } from '@/services/products.service'
 
 const product = (sale_price: number) => ({ id: 1, name: 'Pollo', sale_price }) as unknown as Product
 
