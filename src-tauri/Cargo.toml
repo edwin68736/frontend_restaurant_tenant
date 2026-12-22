@@ -1,6 +1,6 @@
  [package]
  name = "bendey-restaurant"
- version = "1.9.3"
+ version = "1.9.4"
  description = "Bendey Restaurant Panel"
  edition = "2021"
  
