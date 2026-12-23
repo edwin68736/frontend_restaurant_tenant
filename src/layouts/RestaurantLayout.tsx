@@ -12,6 +12,7 @@ import { CashSessionOpenModal } from '@/components/CashSessionOpenModal'
 import { BackendOfflineOverlay } from '@/components/layout/BackendOfflineOverlay'
 import PlanReminderModal from '@/components/layout/PlanReminderModal'
 import WeeklySunatCongratsModal from '@/components/layout/WeeklySunatCongratsModal'
+import GlobalAnnouncementModal from '@/components/layout/GlobalAnnouncementModal'
 import SubscriptionBlockedScreen from '@/components/layout/SubscriptionBlockedScreen'
 import { useSubscriptionStatus } from '@/contexts/SubscriptionStatusContext'
 import { BRAND_TOP_BAR } from '@/config/branding'
@@ -63,6 +64,7 @@ export default function RestaurantLayout() {
           más abajo, no este modal. */}
       <PlanReminderModal />
       <WeeklySunatCongratsModal />
+      <GlobalAnnouncementModal product="tukichef" />
       {showDesktopTopBar ? (
         <div
           className="pointer-events-none absolute inset-x-0 top-0 z-0 hidden h-14 shrink-0 lg:block"
