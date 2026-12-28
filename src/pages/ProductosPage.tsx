@@ -410,7 +410,9 @@ export default function ProductosPage() {
           description: desc,
           purchase_price: purchasePrice > 0 ? purchasePrice : undefined,
           image_url: data.image_url ?? '',
-          sale_price: data.sale_price,
+          // El del listado es el precio propio de la sucursal cuando lo hay (data.sale_price es el global).
+          sale_price: p.price_branch_id ? p.sale_price : data.sale_price,
+          price_branch_id: p.price_branch_id,
           unit: data.unit ?? 'NIU',
           unit_id: data.unit_id ?? null,
           has_modifiers: data.has_modifiers ?? false,
@@ -1438,6 +1440,11 @@ export default function ProductosPage() {
               <div className={PRODUCT_FORM_GRID}>
                 <div>
                   <label className="block text-sm font-medium text-stone-700 mb-1">Precio venta (S/) *</label>
+                  {form.price_branch_id ? (
+                    <p className="mb-1 text-xs text-amber-700">
+                      Precio propio de esta sucursal: el cambio se guarda solo aquí.
+                    </p>
+                  ) : null}
                   <input
                     type="number"
                     step="0.01"
