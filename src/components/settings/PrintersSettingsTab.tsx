@@ -83,6 +83,8 @@ export function PrintersSettingsTab() {
       paperWidthMm: cfg.paperWidthMm,
       bluetoothMac: cfg.bluetoothMac,
       bluetoothName: cfg.bluetoothName,
+      btPrintMode: cfg.btPrintMode,
+      btCutMode: cfg.btCutMode,
     })
     toast.success(msg || `Prueba enviada (${label})`)
   }
@@ -126,6 +128,8 @@ export function PrintersSettingsTab() {
         paperWidthMm: cfg.paperWidthMm,
         bluetoothMac: cfg.bluetoothMac,
         bluetoothName: cfg.bluetoothName,
+        btPrintMode: cfg.btPrintMode,
+        btCutMode: cfg.btCutMode,
       })
       toast.success(msg || 'Prueba enviada')
     } catch (e) {

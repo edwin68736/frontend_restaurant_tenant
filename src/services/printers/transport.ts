@@ -22,11 +22,11 @@ const PRINT_TIMEOUT_MS = 8000
  * Si la impresora estaba solo lenta, el ticket puede salir igual; lo que se recupera es el
  * control de la app.
  */
-function withPrintTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
+function withPrintTimeout<T>(promise: Promise<T>, label: string, timeoutMs = PRINT_TIMEOUT_MS): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       reject(new Error(`La impresora (${label}) no respondió. Verifica que esté encendida y conectada.`))
-    }, PRINT_TIMEOUT_MS)
+    }, timeoutMs)
     promise.then(
       (value) => {
         clearTimeout(timer)
@@ -83,12 +83,11 @@ async function printViaCapacitor(cfg: PrinterConfig, data: Uint8Array): Promise<
     if (!status.connected || status.address !== cfg.bluetoothMac.trim()) {
       await TukichefPrinter.connectPrinter({ address: cfg.bluetoothMac.trim() })
     }
-    // Ticketeras Bluetooth: imágenes en franjas, corte según el ajuste y ritmo de envío según la velocidad elegida.
+    // Según el «Tipo de impresión» de la impresora: normal (de una vez) o lenta (integradas).
     const job = prepareBluetoothJob(cfg, data)
     await TukichefPrinter.printTicket({
       dataBase64: uint8ToBase64(job.data),
-      bytesPerSecond: job.bytesPerSecond,
-      beforeCutDelayMs: job.beforeCutDelayMs,
+      slow: job.slow,
     })
     return 'Enviado por Bluetooth'
   }
@@ -140,7 +139,9 @@ export async function sendEscPosPayload(
     if (!isCapacitorAndroid()) {
       throw new Error('Bluetooth solo disponible en Android')
     }
-    return withPrintTimeout(printViaCapacitor(cfg, data), cfg.bluetoothName?.trim() || 'Bluetooth')
+    // Un ticket con logo y QR tarda más en enviarse: el tope crece con su tamaño para no dar un falso «no respondió».
+    const timeoutMs = PRINT_TIMEOUT_MS + Math.ceil(data.length / 4)
+    return withPrintTimeout(printViaCapacitor(cfg, data), cfg.bluetoothName?.trim() || 'Bluetooth', timeoutMs)
   }
 
   throw new Error('Método de conexión desconocido')

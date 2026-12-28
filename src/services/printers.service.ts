@@ -149,6 +149,8 @@ export async function testPrint(input: {
   paperWidthMm: PrinterPaperWidth
   bluetoothMac?: string
   bluetoothName?: string
+  btPrintMode?: PrinterConfig['btPrintMode']
+  btCutMode?: PrinterConfig['btCutMode']
 }): Promise<string> {
   if (!isNativePrintAvailable()) return 'No disponible en navegador'
 
@@ -162,6 +164,8 @@ export async function testPrint(input: {
       autoPrint: true,
       bluetoothMac: input.bluetoothMac ?? '',
       bluetoothName: input.bluetoothName ?? '',
+      btPrintMode: input.btPrintMode,
+      btCutMode: input.btCutMode,
     }),
   )
   if (!cfg) {
@@ -208,6 +212,8 @@ export async function printRawEscPos(input: {
   tcpPort?: number
   bluetoothMac?: string
   bluetoothName?: string
+  btPrintMode?: PrinterConfig['btPrintMode']
+  btCutMode?: PrinterConfig['btCutMode']
   paperWidthMm?: PrinterPaperWidth
   data: Uint8Array
   docName?: string
@@ -223,6 +229,8 @@ export async function printRawEscPos(input: {
       autoPrint: true,
       bluetoothMac: input.bluetoothMac ?? '',
       bluetoothName: input.bluetoothName ?? '',
+      btPrintMode: input.btPrintMode,
+      btCutMode: input.btCutMode,
     }),
   )
   if (!cfg) {
