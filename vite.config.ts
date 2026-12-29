@@ -42,7 +42,16 @@ function dynamicApiProxyPlugin(defaultTarget: string): Plugin {
 
         delete req.headers['x-tenant-api-origin']
 
-        proxy.web(req, res, { target }, (err: Error | null | undefined) => {
+        // Node en Windows no resuelve «*.localhost» (el navegador sí): se conecta a 127.0.0.1 y el
+        // nombre del tenant viaja en Host, que es de donde lo lee el backend.
+        const origin = new URL(target)
+        const localTenant = origin.protocol === 'http:' && origin.hostname.endsWith('.localhost')
+        if (localTenant) req.headers.host = origin.host
+        const options = localTenant
+          ? { target: `http://127.0.0.1:${origin.port || 80}`, changeOrigin: false }
+          : { target }
+
+        proxy.web(req, res, options, (err: Error | null | undefined) => {
           if (err) {
             console.error('[tukichef proxy]', target, err.message)
             if (!res.headersSent) {
