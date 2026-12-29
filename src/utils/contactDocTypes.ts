@@ -54,3 +54,17 @@ export function sanitizeContactDocNumber(code: string, raw: string): string {
   if (c === '1') return raw.replace(/\D/g, '').slice(0, 8)
   return raw.trim().slice(0, 20)
 }
+
+/**
+ * Etiqueta corta del documento del cliente para impresos. `null` si no hay una propia (sin RUC, cédula
+ * diplomática, etc.): cada formato pone su texto genérico, nunca el código SUNAT suelto.
+ */
+export function printDocLabel(docType: string): string | null {
+  const t = String(docType ?? '').trim().toUpperCase()
+  if (t === '6' || t === 'RUC') return 'RUC'
+  if (t === '1' || t === 'DNI') return 'DNI'
+  // 11 y el texto libre "Carnet de extranjería" son datos antiguos.
+  if (t === '4' || t === '11' || t === 'CE' || t === 'C.E.' || t.startsWith('CARNET')) return 'C.E.'
+  if (t === '7' || t === 'PASAPORTE') return 'Pasaporte'
+  return null
+}

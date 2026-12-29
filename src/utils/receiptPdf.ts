@@ -19,6 +19,7 @@ import { ticketDetailLayout4Col } from '@/utils/receiptTicketLayout'
 import { renderA4ReceiptPdf } from '@/utils/receiptPdfA4'
 import { normalizeTextForTicketPrint } from '@/utils/normalizeTextForTicketPrint'
 import { getPrintIssuerAddress } from '@/utils/printIssuer'
+import { printDocLabel } from '@/utils/contactDocTypes'
 import { trimCompanyAdditionalNotes } from '@/utils/receiptCompanyNotes'
 import { paymentWalletVisible, renderPaymentWalletBlock } from '@/utils/receiptPaymentWallet'
 import { renderTicketPaymentAndSunatQrRow } from '@/utils/receiptTicketFooter'
@@ -74,11 +75,7 @@ export type ReceiptPdfOptions = {
 }
 
 function docClientLabel(docType: string): string {
-  const t = String(docType ?? '').trim()
-  if (t === '6') return 'RUC'
-  if (t === '1') return 'DNI'
-  if (t === '0') return 'Doc.'
-  return t || 'Doc.'
+  return printDocLabel(docType) ?? 'Doc.'
 }
 
 function emitAffectTotals(

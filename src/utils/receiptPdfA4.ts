@@ -5,6 +5,7 @@ import type { jsPDF } from 'jspdf'
 import QRCode from 'qrcode'
 import type { PrintData } from '@/types/printData'
 import { getPrintIssuerAddress } from '@/utils/printIssuer'
+import { printDocLabel } from '@/utils/contactDocTypes'
 import { getTipoComprobanteLabel, isElectronicSunatCode } from '@/constants/sunat'
 import { getNotaVentaPrintLayout } from '@/services/printers/notaVentaPrintLayout'
 import { getCreditNoteReference } from '@/utils/receiptCreditNoteRef'
@@ -52,13 +53,8 @@ function paymentLabel(method: string): string {
 }
 
 function a4ClientDocLabel(docType: string): string {
-  const t = String(docType ?? '').trim()
-  if (t === '6') return 'RUC'
-  if (t === '1') return 'DNI'
-  if (t === '0') return 'Doc.trib.no.dom.sin.ruc'
-  if (t === '4') return 'Carnet de extranjería'
-  if (t === '7') return 'Pasaporte'
-  return 'Documento'
+  if (String(docType ?? '').trim() === '0') return 'Doc.trib.no.dom.sin.ruc'
+  return printDocLabel(docType) ?? 'Documento'
 }
 
 function setDash(doc: jsPDF, on: boolean) {
@@ -223,7 +219,6 @@ export async function renderA4ReceiptPdf(doc: jsPDF, data: PrintData, startY = M
       `${a4ClientDocLabel(data.client.doc_type)}:`,
       data.client.doc_number,
       MARGIN + 2,
-      52,
     )
     if (data.client.address) {
       y = fieldRow(doc, y, 'DIRECCIÓN:', data.client.address, MARGIN + 2)
