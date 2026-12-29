@@ -19,6 +19,7 @@ import {
 } from '@/utils/restaurantUiColors'
 import { useAuth } from '@/contexts/AuthContext'
 import { canCancelOrder } from '@/utils/restaurantPermissions'
+import { formatNumber } from '@/utils/formatNumber'
 
 type OrderTab = 'all' | 'dine_in' | 'delivery' | 'takeaway'
 
@@ -174,7 +175,7 @@ export function ComandasOrdersView() {
                   <p className="text-[10px] sm:text-xs text-stone-500 line-clamp-2">{o.delivery_address}</p>
                 ) : null}
                 {o.driver_name ? <p className="text-[10px] sm:text-xs truncate">Repartidor: {o.driver_name}</p> : null}
-                <p className="font-semibold text-stone-900 pt-0.5">S/ {Number(o.total_amount).toFixed(2)}</p>
+                <p className="font-semibold text-stone-900 pt-0.5">S/ {formatNumber(o.total_amount)}</p>
                 <p className="text-[10px] sm:text-xs text-stone-400">
                   {o.item_count} ítems · {o.active_comandas} en cocina
                 </p>

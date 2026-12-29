@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import type { CashSessionReport } from '@/services/cashbank.service'
 import { downloadJsPdf } from '@/utils/downloadBlob'
+import { formatNumber } from '@/utils/formatNumber'
 
 const PAGE_W = 210
 const MARGIN = 12
@@ -17,7 +18,7 @@ const C_ROW_ALT = [248, 250, 252] as const
 const C_ACCENT = [22, 101, 52] as const
 
 function money(n: number): string {
-  return `S/ ${Number(n).toFixed(2)}`
+  return `S/ ${formatNumber(n)}`
 }
 
 function paymentMethodLabel(code: string): string {

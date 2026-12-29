@@ -1,6 +1,7 @@
 import { Coins, Receipt, ShoppingBag, Users, UtensilsCrossed } from 'lucide-react'
 import type { DashboardSummary } from '@/services/restaurantDashboard.service'
 import { formatSoles } from '@/utils/format'
+import { formatQty, formatCount } from '@/utils/formatNumber'
 
 type Props = {
   summary: DashboardSummary
@@ -18,7 +19,7 @@ export function DashboardKpiGrid({ summary }: Props) {
     {
       key: 'orders',
       label: 'Total pedidos',
-      value: String(summary.total_orders),
+      value: formatCount(summary.total_orders),
       icon: Receipt,
       accent: 'text-blue-700 bg-blue-50 border-blue-200',
     },
@@ -32,7 +33,7 @@ export function DashboardKpiGrid({ summary }: Props) {
     {
       key: 'products',
       label: 'Productos vendidos',
-      value: summary.products_sold.toLocaleString('es-PE', { maximumFractionDigits: 3 }),
+      value: formatQty(summary.products_sold, 3),
       icon: UtensilsCrossed,
       accent: 'text-purple-700 bg-purple-50 border-purple-200',
     },
@@ -42,7 +43,7 @@ export function DashboardKpiGrid({ summary }: Props) {
     cards.push({
       key: 'clients',
       label: 'Clientes atendidos',
-      value: String(summary.clients_served),
+      value: formatCount(summary.clients_served),
       icon: Users,
       accent: 'text-teal-700 bg-teal-50 border-teal-200',
     })

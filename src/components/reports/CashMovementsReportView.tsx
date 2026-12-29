@@ -24,6 +24,7 @@ import {
   reportInputClass,
   reportSelectClass,
 } from '@/components/reports/ReportFilterCard'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 const emptyBlock = (): MovementChannelBlock => ({
   data: [],
@@ -38,7 +39,7 @@ const EXPORT_COLS: ExportColumn<MovementReportRow>[] = [
   { key: 'doc_number', label: 'Referencia' },
   { key: 'user_name', label: 'Usuario' },
   { key: 'payment_method', label: 'Método' },
-  { key: 'amount', label: 'Monto', format: (v) => Number(v).toFixed(2), excelNumber: true },
+  { key: 'amount', label: 'Monto', format: (v) => formatNumber(v), excelNumber: true },
 ]
 
 function ChannelSummaryCards({
@@ -67,7 +68,7 @@ function ChannelSummaryCards({
       </div>
       <div className="flex gap-2 overflow-x-auto pb-0.5 lg:grid lg:grid-cols-4 lg:gap-2 lg:overflow-visible">
         {[
-          { label: 'Registros', value: String(s.total_rows) },
+          { label: 'Registros', value: formatCount(s.total_rows) },
           { label: 'Ingresos', value: formatSoles(s.sum_income), cls: 'text-green-700' },
           { label: 'Egresos', value: formatSoles(s.sum_expense), cls: 'text-red-600' },
           {

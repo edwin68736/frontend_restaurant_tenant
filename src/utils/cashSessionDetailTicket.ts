@@ -10,6 +10,7 @@ import type {
 } from '@/services/cashbank.service'
 import { normalizeTextForTicketPrint } from '@/utils/normalizeTextForTicketPrint'
 import { paymentMethodDisplayLabel } from '@/utils/paymentMethodLabels'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 /**
  * Detalle de caja en formato ticket térmico (58/80 mm). Toda la maqueta se resuelve aquí como líneas
@@ -111,7 +112,7 @@ export function ticketTime(value: string | Date | null | undefined): string {
 
 export function ticketMoney(n: number | null | undefined): string {
   const v = Number(n ?? 0)
-  return `S/${(Number.isFinite(v) ? v : 0).toFixed(2)}`
+  return `S/${formatNumber(Number.isFinite(v) ? v : 0)}`
 }
 
 /** Hora (HH:MM) o, si la sesión abarca varios días, «dd/mm HH:MM» para no confundir el orden. */
@@ -167,7 +168,7 @@ export function ticketPair(left: string, right: string, cols: number): string[] 
 function qtyText(q: number): string {
   const n = Number(q)
   if (!Number.isFinite(n)) return '0'
-  return Number.isInteger(n) ? String(n) : n.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')
+  return formatQty(n, 3)
 }
 
 function methodLabel(code: string): string {

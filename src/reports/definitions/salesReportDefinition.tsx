@@ -15,10 +15,11 @@ import {
   reportSelectClass,
 } from '@/components/reports/ReportFilterCard'
 import { ReportSummaryCard, ReportSummaryRow } from '@/components/reports/ReportSummaryCard'
+import { formatNumber } from '@/utils/formatNumber'
 
 const fmtMoney = (v: unknown) => {
   const n = Number(v)
-  return Number.isFinite(n) ? n.toFixed(2) : ''
+  return Number.isFinite(n) ? formatNumber(n) : ''
 }
 
 const COLS: ExportColumn<Sale>[] = [

@@ -1,5 +1,6 @@
 import type { Dish, RecipeBody, RecipeDetail } from '@/services/recipes.service'
 import { parseAmount } from '@/utils/supplies'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 export type RecipeStatus = 'all' | 'none' | 'incomplete' | 'over'
 
@@ -123,9 +124,9 @@ export function priceScope(d: Pick<Dish, 'branch_price' | 'presentation_id'>, br
 }
 
 export function formatPct(n: number): string {
-  return `${Number(n).toLocaleString('es-PE', { maximumFractionDigits: 2 })} %`
+  return `${formatQty(n, 2)} %`
 }
 
 export function formatPrice(n: number): string {
-  return `S/ ${Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  return `S/ ${formatNumber(n)}`
 }

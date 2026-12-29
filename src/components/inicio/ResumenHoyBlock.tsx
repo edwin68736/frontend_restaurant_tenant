@@ -6,6 +6,7 @@ import { restaurantDashboardService, type RestaurantDashboardData } from '@/serv
 import { getTodayPeru } from '@/utils/datesPeru'
 import { formatMoney } from '@/utils/format'
 import { TileGrid, type Tile, type TurnoRole } from './MiTurnoBlock'
+import { formatCount } from '@/utils/formatNumber'
 
 const REFRESH_MS = 60_000
 
@@ -30,7 +31,7 @@ function buildTiles(role: TurnoRole, d: RestaurantDashboardData): Tile[] {
     {
       key: 'orders',
       label: 'Pedidos cobrados',
-      value: String(Number(s.total_orders) || 0),
+      value: formatCount(s.total_orders),
       hint: Number(s.total_orders) ? undefined : 'Aún sin ventas hoy',
       icon: Receipt,
       tone: 'neutral',

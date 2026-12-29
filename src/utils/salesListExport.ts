@@ -4,6 +4,7 @@ import { billingStatusDisplayLabel } from '@/constants/billingStatus'
 import { formatDisplayDate } from '@/utils/datesPeru'
 import { exportTableToExcel, type ExportColumn as ExcelExportColumn } from '@/utils/exportExcel'
 import { exportTableToPdf, type ExportColumn as PdfExportColumn } from '@/utils/exportPdf'
+import { formatNumber } from '@/utils/formatNumber'
 
 export type SalesExportRow = {
   fecha: string
@@ -54,7 +55,7 @@ function excelColumns(includeBilling: boolean): ExcelExportColumn<SalesExportRow
       key: 'total',
       label: 'Total (S/)',
       excelNumber: true,
-      format: (v: unknown) => Number(v).toFixed(2),
+      format: (v: unknown) => formatNumber(v),
     },
     { key: 'estado', label: 'Estado' },
   ]

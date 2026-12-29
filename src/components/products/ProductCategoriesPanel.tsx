@@ -8,6 +8,7 @@ import { useBranch } from '@/contexts/BranchContext'
 import { PortalModal } from '@/components/ui/PortalModal'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { sortCategories } from '@/utils/sortCategories'
+import { formatCount } from '@/utils/formatNumber'
 
 const emptyForm = (branchId = '') => ({
   name: '',
@@ -187,7 +188,7 @@ export function ProductCategoriesPanel({ onCategoriesChange }: Props) {
                       </td>
                     )}
                     <td className="px-3 py-2 text-stone-600">{cat.description?.trim() || '—'}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{cat.product_count ?? 0}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatCount(cat.product_count ?? 0)}</td>
                     <td className="px-3 py-2">
                       <div className="flex justify-end gap-1">
                         {canManageRow(cat) && (

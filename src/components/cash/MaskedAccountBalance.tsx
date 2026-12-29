@@ -1,4 +1,5 @@
 import { EyeOff } from 'lucide-react'
+import { formatNumber } from '@/utils/formatNumber'
 
 type Props = {
   currency?: string
@@ -11,7 +12,7 @@ export function MaskedAccountBalance({ currency = 'PEN', balance, visible, class
   if (visible) {
     return (
       <span className={`font-bold text-stone-900 whitespace-nowrap tabular-nums ${className}`.trim()}>
-        {currency} {Number(balance).toFixed(2)}
+        {currency} {formatNumber(balance)}
       </span>
     )
   }

@@ -63,6 +63,7 @@ import {
   PRODUCT_IGV_AFFECTATION_OPTIONS,
   isGravadoIgv,
 } from '@/constants/igvAffectation'
+import { formatNumber } from '@/utils/formatNumber'
 
 const IGV_AFFECTATION_OPTIONS = PRODUCT_IGV_AFFECTATION_OPTIONS
 
@@ -1086,7 +1087,7 @@ export default function ProductosPage() {
                     <td className="hidden lg:table-cell px-3 py-2 text-stone-600">
                       {prepAreaDisplayName(prepAreas, p)}
                     </td>
-                    <td className="px-3 py-2 text-right font-semibold text-rest-700 whitespace-nowrap">S/ {Number(p.sale_price).toFixed(2)}</td>
+                    <td className="px-3 py-2 text-right font-semibold text-rest-700 whitespace-nowrap">S/ {formatNumber(p.sale_price)}</td>
                     <td className="hidden lg:table-cell px-3 py-2 text-right">
                       {p.manage_stock ? (
                         <div className="flex items-center justify-end gap-2">

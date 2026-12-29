@@ -1,4 +1,5 @@
 import { normalizePaymentMethodCodeForLookup } from '@/utils/paymentMethodCheckout'
+import { formatNumber } from '@/utils/formatNumber'
 
 /** true si el método representa dinero físico en caja (efectivo / cash). */
 export function isCashPaymentMethod(code: string | undefined | null): boolean {
@@ -6,5 +7,5 @@ export function isCashPaymentMethod(code: string | undefined | null): boolean {
 }
 
 export function formatSoles(amount: number): string {
-  return `S/ ${Number(amount || 0).toFixed(2)}`
+  return `S/ ${formatNumber(amount || 0)}`
 }

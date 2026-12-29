@@ -42,6 +42,7 @@ import { useCashSession } from '@/contexts/CashSessionContext'
 import { PortalModal } from '@/components/ui/PortalModal'
 import { MAX_H_SHEET_PANEL } from '@/utils/safeAreaClasses'
 import { paymentMethodDisplayLabel } from '@/utils/paymentMethodLabels'
+import { formatNumber } from '@/utils/formatNumber'
 
 const INCOME_CATEGORIES = [
   { value: 'ingreso_manual', label: 'Ingreso manual' },
@@ -118,7 +119,7 @@ function ArqueoDenominationSection({
                 aria-label={`Cantidad ${d.label}`}
               />
               <p className="w-[5.5rem] shrink-0 text-right text-sm font-semibold text-stone-800 tabular-nums">
-                S/ {amount.toFixed(2)}
+                S/ {formatNumber(amount)}
               </p>
             </div>
           )
@@ -885,19 +886,19 @@ export default function CajaPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="rounded-xl border border-stone-200 p-3">
                     <p className="text-xs text-stone-500">Monto inicial</p>
-                    <p className="text-lg font-bold text-stone-800">S/ {Number(session.opening_balance).toFixed(2)}</p>
+                    <p className="text-lg font-bold text-stone-800">S/ {formatNumber(session.opening_balance)}</p>
                   </div>
                   <div className="rounded-xl border border-stone-200 p-3">
                     <p className="text-xs text-stone-500">Ingresos efectivo (caja física)</p>
-                    <p className="text-lg font-bold text-green-700">S/ {Number(totalIncome).toFixed(2)}</p>
+                    <p className="text-lg font-bold text-green-700">S/ {formatNumber(totalIncome)}</p>
                   </div>
                   <div className="rounded-xl border border-stone-200 p-3">
                     <p className="text-xs text-stone-500">Egresos de caja</p>
-                    <p className="text-lg font-bold text-red-600">S/ {Number(totalExpense).toFixed(2)}</p>
+                    <p className="text-lg font-bold text-red-600">S/ {formatNumber(totalExpense)}</p>
                   </div>
                   <div className="rounded-xl border border-stone-200 p-3">
                     <p className="text-xs text-stone-500">Ventas cobradas (todos los medios)</p>
-                    <p className="text-lg font-bold text-stone-900">S/ {Number(sessionTotalSales).toFixed(2)}</p>
+                    <p className="text-lg font-bold text-stone-900">S/ {formatNumber(sessionTotalSales)}</p>
                   </div>
                 </div>
 
@@ -908,7 +909,7 @@ export default function CajaPage() {
                       {sessionSalesByMethod.map((x) => (
                         <div key={x.method} className="rounded-xl border border-stone-200 p-3">
                           <p className="text-xs text-stone-500">{paymentMethodLabel(x.method)}</p>
-                          <p className="text-lg font-bold text-stone-800 tabular-nums">S/ {Number(x.total).toFixed(2)}</p>
+                          <p className="text-lg font-bold text-stone-800 tabular-nums">S/ {formatNumber(x.total)}</p>
                         </div>
                       ))}
                     </div>
@@ -940,7 +941,7 @@ export default function CajaPage() {
                 <div className="rounded-xl border border-stone-200 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div>
                     <p className="text-xs text-stone-500">Saldo actual en caja (efectivo)</p>
-                    <p className="text-xl font-bold text-stone-900">S/ {Number(currentBalance).toFixed(2)}</p>
+                    <p className="text-xl font-bold text-stone-900">S/ {formatNumber(currentBalance)}</p>
                     <p className="text-xs text-stone-500">
                       Abierta: {session.opened_at ? new Date(session.opened_at).toLocaleString() : '—'}
                       {session.branch_name ? ` · ${session.branch_name}` : ''}
@@ -1065,21 +1066,21 @@ export default function CajaPage() {
                         <td className="px-3 py-2 text-xs whitespace-nowrap">{s.closed_at ? new Date(s.closed_at).toLocaleString() : '-'}</td>
                         <td className="px-3 py-2 text-xs text-stone-700">{s.opened_by_name || '—'}</td>
                         <td className="px-3 py-2 text-xs text-stone-700">{s.closed_by_name || '—'}</td>
-                        <td className="px-3 py-2 font-medium whitespace-nowrap">S/ {Number(s.opening_balance).toFixed(2)}</td>
+                        <td className="px-3 py-2 font-medium whitespace-nowrap">S/ {formatNumber(s.opening_balance)}</td>
                         <td className="px-3 py-2 text-green-700 font-medium whitespace-nowrap">
-                          S/ {Number(s.total_income ?? 0).toFixed(2)}
+                          S/ {formatNumber(s.total_income ?? 0)}
                         </td>
                         <td className="px-3 py-2 text-red-600 font-medium whitespace-nowrap">
-                          S/ {Number(s.total_expense ?? 0).toFixed(2)}
+                          S/ {formatNumber(s.total_expense ?? 0)}
                         </td>
                         <td className="px-3 py-2 font-medium whitespace-nowrap">
-                          {s.closing_balance != null ? `S/ ${Number(s.closing_balance).toFixed(2)}` : '-'}
+                          {s.closing_balance != null ? `S/ ${formatNumber(s.closing_balance)}` : '-'}
                         </td>
                         {/* Saldo con TODOS los métodos de pago (efectivo + Yape/Plin/transferencia/
                             tarjeta) — "Saldo cierre" es solo lo declarado en el arqueo (solo
                             efectivo), no alcanza para ver de un vistazo el total real de una sesión
                             con ventas electrónicas. Mismo campo que ya usa Tukifac. */}
-                        <td className="px-3 py-2 font-medium whitespace-nowrap">S/ {Number(s.total ?? 0).toFixed(2)}</td>
+                        <td className="px-3 py-2 font-medium whitespace-nowrap">S/ {formatNumber(s.total ?? 0)}</td>
                         <td className="px-3 py-2">
                           <span
                             className={`text-xs px-2 py-0.5 rounded-full font-medium ${
@@ -2054,7 +2055,7 @@ export default function CajaPage() {
                           <td className="px-4 py-2 text-stone-700">{m.description}</td>
                           <td className="px-4 py-2 text-stone-600">{m.reference || '—'}</td>
                           <td className={`px-4 py-2 font-bold whitespace-nowrap ${m.type === 'credit' ? 'text-green-700' : 'text-red-700'}`}>
-                            {m.type === 'credit' ? '+' : '-'} {selectedAccount.currency} {Number(m.account_amount ?? m.amount).toFixed(2)}
+                            {m.type === 'credit' ? '+' : '-'} {selectedAccount.currency} {formatNumber(m.account_amount ?? m.amount)}
                           </td>
                         </tr>
                       ))}
@@ -2219,22 +2220,22 @@ export default function CajaPage() {
               <div className="sticky top-0 z-10 grid grid-cols-1 gap-2 border-b border-stone-100 bg-stone-50 px-4 py-3 sm:grid-cols-3 sm:px-5 [@media(max-height:640px)]:static">
                 <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5">
                   <p className="text-[11px] font-medium uppercase tracking-wide text-stone-500">Monto inicial</p>
-                  <p className="mt-0.5 text-lg font-bold text-stone-800 tabular-nums">S/ {Number(session.opening_balance).toFixed(2)}</p>
+                  <p className="mt-0.5 text-lg font-bold text-stone-800 tabular-nums">S/ {formatNumber(session.opening_balance)}</p>
                 </div>
                 <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5">
                   <p className="text-[11px] font-medium uppercase tracking-wide text-stone-500">Saldo esperado</p>
-                  <p className="mt-0.5 text-lg font-bold text-stone-900 tabular-nums">S/ {Number(currentBalance).toFixed(2)}</p>
+                  <p className="mt-0.5 text-lg font-bold text-stone-900 tabular-nums">S/ {formatNumber(currentBalance)}</p>
                 </div>
                 <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5">
                   <p className="text-[11px] font-medium uppercase tracking-wide text-stone-500">
                     {closeWithArqueo ? 'Total contado' : 'Monto de cierre'}
                   </p>
-                  <p className="mt-0.5 text-lg font-bold text-stone-900 tabular-nums">S/ {Number(closingAmount).toFixed(2)}</p>
+                  <p className="mt-0.5 text-lg font-bold text-stone-900 tabular-nums">S/ {formatNumber(closingAmount)}</p>
                   {closeWithArqueo && (
                     <p className={`mt-0.5 text-[10px] tabular-nums ${diffClass}`}>
                       {diffOk
                         ? 'Cuadrado con el saldo esperado'
-                        : `${diff > 0 ? 'Sobra' : 'Falta'} S/ ${Math.abs(diff).toFixed(2)}`}
+                        : `${diff > 0 ? 'Sobra' : 'Falta'} S/ ${formatNumber(Math.abs(diff))}`}
                     </p>
                   )}
                   {!closeWithArqueo && (
@@ -2417,16 +2418,16 @@ export default function CajaPage() {
               <div className="sticky top-0 z-10 grid grid-cols-1 gap-2 border-b border-stone-100 bg-stone-50 px-4 py-3 sm:grid-cols-3 sm:px-5 [@media(max-height:640px)]:static">
                 <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5">
                   <p className="text-[11px] font-medium uppercase tracking-wide text-stone-500">Total contado</p>
-                  <p className="mt-0.5 text-lg font-bold text-stone-900 tabular-nums">S/ {arqueoTotal.toFixed(2)}</p>
+                  <p className="mt-0.5 text-lg font-bold text-stone-900 tabular-nums">S/ {formatNumber(arqueoTotal)}</p>
                 </div>
                 <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5">
                   <p className="text-[11px] font-medium uppercase tracking-wide text-stone-500">Saldo esperado</p>
-                  <p className="mt-0.5 text-lg font-bold text-stone-800 tabular-nums">S/ {Number(currentBalance).toFixed(2)}</p>
+                  <p className="mt-0.5 text-lg font-bold text-stone-800 tabular-nums">S/ {formatNumber(currentBalance)}</p>
                 </div>
                 <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5">
                   <p className="text-[11px] font-medium uppercase tracking-wide text-stone-500">Diferencia</p>
                   <p className={`mt-0.5 text-lg font-bold tabular-nums ${diffClass}`}>
-                    {diffOk ? 'S/ 0.00' : `${diff > 0 ? '+' : ''}S/ ${diff.toFixed(2)}`}
+                    {diffOk ? 'S/ 0.00' : `${diff > 0 ? '+' : ''}S/ ${formatNumber(diff)}`}
                   </p>
                   <p className="mt-0.5 text-[10px] text-stone-400">
                     {diffOk ? 'Cuadrado' : diff > 0 ? 'Sobra efectivo' : 'Falta efectivo'}

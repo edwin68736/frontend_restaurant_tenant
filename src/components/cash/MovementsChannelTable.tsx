@@ -1,6 +1,7 @@
 import type { MovementReportRow, PaymentMethodRecord } from '@/services/cashbank.service'
 import { movementFlowBadgeClass, movementFlowLabel, movementSubtypeLabel } from '@/utils/cashMovementDisplay'
 import { paymentMethodDisplayLabel } from '@/utils/paymentMethodLabels'
+import { formatNumber } from '@/utils/formatNumber'
 
 type Props = {
   rows: MovementReportRow[]
@@ -76,7 +77,7 @@ export function MovementsChannelTable({
                   <td className="px-4 py-2 text-stone-600">{paymentLabel(m.payment_method)}</td>
                 )}
                 <td className="px-4 py-2 font-semibold tabular-nums whitespace-nowrap">
-                  S/ {Number(m.amount).toFixed(2)}
+                  S/ {formatNumber(m.amount)}
                 </td>
               </tr>
             ))

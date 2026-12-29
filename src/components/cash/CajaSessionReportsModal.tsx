@@ -13,6 +13,7 @@ import { PortalModal } from '@/components/ui/PortalModal'
 import { CashDetailSectionsModal } from '@/components/cash/CashDetailSectionsModal'
 import { CajaSessionReportView } from '@/components/cash/CajaSessionReportView'
 import { paymentMethodDisplayLabel } from '@/utils/paymentMethodLabels'
+import { formatNumber } from '@/utils/formatNumber'
 
 type Props = {
   sessionId: number
@@ -62,14 +63,10 @@ export function CajaSessionReportsModal({ sessionId, sessionLabel, onClose }: Pr
         [
           { key: 'code', label: 'Código' },
           { key: 'description', label: 'Producto' },
-          { key: 'quantity', label: 'Cantidad' },
-          { key: 'total', label: 'Total' },
+          { key: 'quantity', label: 'Cantidad', excelNumber: true },
+          { key: 'total', label: 'Total', excelNumber: true },
         ],
-        rows.map((r) => ({
-          ...r,
-          quantity: Number(r.quantity).toFixed(2),
-          total: Number(r.total).toFixed(2),
-        })),
+        rows,
         `productos-sesion-${sessionId}.xlsx`,
       )
       toast.success('Excel exportado')
@@ -103,7 +100,7 @@ export function CajaSessionReportsModal({ sessionId, sessionLabel, onClose }: Pr
           { key: 'kind', label: 'Tipo' },
           { key: 'doc_number', label: 'Documento' },
           { key: 'payment_method', label: 'Método' },
-          { key: 'amount', label: 'Monto' },
+          { key: 'amount', label: 'Monto', excelNumber: true },
         ],
         rows.map((x) => ({
           date: x.date ? new Date(x.date).toLocaleString() : '',
@@ -111,7 +108,7 @@ export function CajaSessionReportsModal({ sessionId, sessionLabel, onClose }: Pr
           kind: (x as { kind: string }).kind,
           doc_number: x.doc_number || (x as { reference?: string }).reference,
           payment_method: pmLabel(x.payment_method),
-          amount: Number(x.amount).toFixed(2),
+          amount: Number(x.amount),
         })),
         `reporte-sesion-${sessionId}.xlsx`,
       )
@@ -233,8 +230,8 @@ export function CajaSessionReportsModal({ sessionId, sessionLabel, onClose }: Pr
                         <tr key={`${p.code}-${i}`} className="border-t border-stone-100">
                           <td className="px-3 py-2 font-mono text-xs">{p.code || '—'}</td>
                           <td className="px-3 py-2">{p.description}</td>
-                          <td className="px-3 py-2 tabular-nums">{Number(p.quantity).toFixed(2)}</td>
-                          <td className="px-3 py-2 font-semibold tabular-nums">S/ {Number(p.total).toFixed(2)}</td>
+                          <td className="px-3 py-2 tabular-nums">{formatNumber(p.quantity)}</td>
+                          <td className="px-3 py-2 font-semibold tabular-nums">S/ {formatNumber(p.total)}</td>
                         </tr>
                       ))
                     )}

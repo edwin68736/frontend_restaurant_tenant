@@ -2,12 +2,13 @@ import type { Dish } from '@/services/recipes.service'
 import type { StockRow } from '@/services/recipeReports.service'
 import { formatSoles } from '@/utils/format'
 import { formatCost, formatQty } from '@/utils/supplies'
+import { formatNumber } from '@/utils/formatNumber'
 
 /** Lo que no se conoce se muestra como «—», nunca como cero. */
 export const money = (v: unknown) => (typeof v === 'number' ? formatSoles(v) : '—')
 export const unitCost = (v: unknown) => (typeof v === 'number' ? formatCost(v) : '—')
 export const qty = (v: unknown) => (typeof v === 'number' ? formatQty(v) : '—')
-export const pct = (v: unknown) => (typeof v === 'number' ? `${v.toLocaleString('es-PE', { maximumFractionDigits: 1 })} %` : '—')
+export const pct = (v: unknown) => (typeof v === 'number' ? `${formatNumber(v, { decimals: 0, maxDecimals: 1 })} %` : '—')
 
 /** Un costo en cero con cantidades sin costo no es S/ 0.00: se desconoce. */
 export const knownCost = (cost: number | undefined, withoutCost: number) => (withoutCost > 0 && !cost ? undefined : cost)

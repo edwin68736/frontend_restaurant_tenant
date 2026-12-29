@@ -125,6 +125,7 @@ import {
   pendingQueueLargeBadgeClasses,
   posOrderTypeButtonClasses,
 } from '@/utils/restaurantUiColors'
+import { formatQty } from '@/utils/formatNumber'
 
 const POS_SCANNER_STORAGE_KEY = 'tukichef-pos-scanner-mode'
 type PosOrderType = 'takeaway' | 'delivery' | 'quick_sale'
@@ -739,7 +740,7 @@ export default function POSPage() {
                   return (
                     <li key={c.id} className="flex justify-between gap-1 text-[11px] text-stone-600">
                       <span className="truncate min-w-0">
-                        {c.quantity}x {c.product_name}
+                        {formatQty(c.quantity)}x {c.product_name}
                         {summary ? ` · ${summary}` : ''}
                       </span>
                       <span className="shrink-0 tabular-nums font-medium text-stone-700">
@@ -2364,7 +2365,7 @@ export default function POSPage() {
               </li>
               {precuentaData.lines.map((l, i) => (
                 <li key={i} className="grid grid-cols-[2.5rem_1fr_4rem_4.5rem] gap-1 text-sm py-1 border-b border-stone-50">
-                  <span className="text-center tabular-nums text-stone-700">{l.quantity}</span>
+                  <span className="text-center tabular-nums text-stone-700">{formatQty(l.quantity)}</span>
                   <span className="text-stone-700 min-w-0">
                     <span>{l.product_name}</span>
                     {formatModifierLines(parseStoredModifiers(l.modifiers_json)).map((line) => (

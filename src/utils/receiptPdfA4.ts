@@ -22,6 +22,7 @@ import {
 import { receiptDisplayItems } from '@/utils/receiptConsumption'
 import { hasReceiptDiscount, receiptTotalDiscount } from '@/utils/receiptDiscount'
 import { receiptServiceCharge } from '@/utils/receiptServiceCharge'
+import { formatQty } from '@/utils/formatNumber'
 
 const A4_WIDTH = 210
 const A4_HEIGHT = 297
@@ -280,7 +281,7 @@ export async function renderA4ReceiptPdf(doc: jsPDF, data: PrintData, startY = M
     const rh = Math.max(LINE_H + 2, descLines.length * LINE_H + 2)
     rowHeights.push(rh)
     rowCells.push([
-      String(it.quantity),
+      formatQty(it.quantity),
       (it.unit || 'NIU').slice(0, 6),
       (it.code || '').slice(0, 10),
       descLines.join('\n'),

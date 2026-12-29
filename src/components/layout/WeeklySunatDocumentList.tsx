@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { billingService, type WeeklySunatDocuments } from '@/services/billing.service'
+import { formatNumber } from '@/utils/formatNumber'
 
 const TYPE_LABELS: Record<string, string> = {
   '01': 'Factura',
@@ -15,7 +16,7 @@ const TYPE_LABELS: Record<string, string> = {
 const shortDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
 const money = (currency: string, total: number) =>
-  `${!currency || currency === 'PEN' ? 'S/' : currency} ${total.toFixed(2)}`
+  `${!currency || currency === 'PEN' ? 'S/' : currency} ${formatNumber(total)}`
 
 const isDespatch = (code: string) => code === '09' || code === '31'
 

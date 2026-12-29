@@ -9,6 +9,7 @@ import {
   statusBadgeClass,
   STATUS_LABELS,
 } from './subscriptionUx'
+import { formatCount } from '@/utils/formatNumber'
 
 const MODULE_CATALOG = [
   { id: 'pos', name: 'POS', desc: 'Punto de venta y cobro' },
@@ -83,7 +84,7 @@ export default function PlansPackagesTab({ hub, onBuyPackage, onRenew }: Props) 
             />
           </div>
           <p className="text-sm text-stone-600">
-            <span className="font-bold text-stone-900">{docs.total_available}</span> disponibles ·{' '}
+            <span className="font-bold text-stone-900">{formatCount(docs.total_available)}</span> disponibles ·{' '}
             {docs.usage_percent}% usado
           </p>
           {docs.billing_cycle_end ? (

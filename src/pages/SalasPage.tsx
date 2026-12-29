@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { tableStatusLabel, tableStatusStyles } from '@/utils/tableStatusStyles'
 import { sortRestaurantTables } from '@/utils/sortRestaurantTables'
 import { PortalModal } from '@/components/ui/PortalModal'
+import { formatCount } from '@/utils/formatNumber'
 
 /** Sesión open es la fuente de verdad: si hay session_id, la mesa está ocupada. */
 function tableEffectiveStatus(t: RestaurantTable): RestaurantTable['status'] {
@@ -166,7 +167,7 @@ export default function SalasPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-stone-200 bg-stone-100 text-stone-700 font-medium">
-            Total <span className="text-stone-900">{stats.total}</span>
+            Total <span className="text-stone-900">{formatCount(stats.total)}</span>
           </span>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 font-medium">
             Libres <span className="text-emerald-900">{stats.libre}</span>

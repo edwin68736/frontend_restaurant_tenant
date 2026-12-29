@@ -36,6 +36,7 @@ import {
   ticketPageWidthMm,
   type TicketPaperWidthMm,
 } from '@/utils/receiptTicketPaper'
+import { formatQty } from '@/utils/formatNumber'
 
 const FONT_SIZE = 10
 const FONT_SIZE_COMMERCIAL = 12
@@ -272,7 +273,7 @@ export async function generateReceiptPdf(
     doc.setFont('helvetica', 'normal')
     const wBodyCant = Math.max(
       doc.getTextWidth('00'),
-      ...receiptDisplayItems(data).map((it) => doc.getTextWidth(String(it.quantity))),
+      ...receiptDisplayItems(data).map((it) => doc.getTextWidth(formatQty(it.quantity))),
     )
     const wBodyMoney = Math.max(
       0,
@@ -398,7 +399,7 @@ export async function generateReceiptPdf(
           ? (doc.splitTextToSize(desc, lay.wDescFirst) as string[])
           : ['', ...(doc.splitTextToSize(desc, lay.wDescCont) as string[])]
 
-      doc.text(String(it.quantity), lay.xCant, y, { maxWidth: lay.wCant })
+      doc.text(formatQty(it.quantity), lay.xCant, y, { maxWidth: lay.wCant })
       doc.text(descLines[0] ?? '—', lay.xDesc, y, { maxWidth: lay.wDescFirst })
       doc.text(pu, lay.xEndPUnit, y, { align: 'right', maxWidth: lay.wMoney })
       doc.text(imp, lay.xEndImporte, y, { align: 'right', maxWidth: lay.wMoney })

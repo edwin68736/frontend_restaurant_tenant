@@ -1,6 +1,7 @@
 import { Armchair, User, Users } from 'lucide-react'
 import { clsx } from 'clsx'
 import { tableStatusStyles } from '@/utils/tableStatusStyles'
+import { formatNumber } from '@/utils/formatNumber'
 
 const CHAIR_SLOTS = [
   { key: 'top', className: 'left-1/2 top-0 -translate-x-1/2' },
@@ -141,7 +142,7 @@ export function TableCardFooter({ floorName, waiterName, totalAmount, amountClas
       )}
       {totalAmount != null && totalAmount > 0 && (
         <p className={clsx('text-sm font-semibold', amountClassName ?? 'text-amber-900')}>
-          S/ {Number(totalAmount).toFixed(2)}
+          S/ {formatNumber(totalAmount)}
         </p>
       )}
     </div>

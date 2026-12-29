@@ -14,6 +14,7 @@ import {
   getNextComandaStatus,
 } from '@/utils/comandasKitchen'
 import { formatModifierLines, parseStoredModifiers } from '@/utils/productModifiers'
+import { formatQty } from '@/utils/formatNumber'
 
 const STATUS_OPTIONS: {
   value: ComandaStatus
@@ -183,7 +184,7 @@ export function ComandasItemsView({ comandas, loading, onReload }: ComandasKitch
                     {c.product_name}
                   </h3>
                   <p className="text-sm text-stone-600 mt-0.5">
-                    Cant. <span className="font-semibold tabular-nums">{c.quantity}</span>
+                    Cant. <span className="font-semibold tabular-nums">{formatQty(c.quantity)}</span>
                   </p>
                   <p className="text-[10px] sm:text-xs text-stone-500 mt-0.5 line-clamp-2">
                     {c.order_code

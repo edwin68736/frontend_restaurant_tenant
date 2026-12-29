@@ -16,6 +16,7 @@ import {
   receiptItemDisplayUnitPrice,
 } from '@/utils/receiptBonificacion'
 import { receiptDisplayItems } from '@/utils/receiptConsumption'
+import { formatQty } from '@/utils/formatNumber'
 
 /**
  * Emulación en HTML del comprobante como "papel", para plataformas donde el PDF no
@@ -125,7 +126,7 @@ export function ReceiptPaperPreview({
           <tbody>
             {receiptDisplayItems(printData).map((it, i) => (
               <tr key={i} className="align-top">
-                <td className="py-0.5 pr-1">{it.quantity}</td>
+                <td className="py-0.5 pr-1">{formatQty(it.quantity)}</td>
                 <td className="py-0.5 pr-1 whitespace-pre-line">{receiptItemDisplayDescription(it)}</td>
                 <td className="py-0.5 text-right">{receiptItemDisplayUnitPrice(it, money)}</td>
                 <td className="py-0.5 pl-1 text-right">{receiptItemDisplayTotal(it, money)}</td>

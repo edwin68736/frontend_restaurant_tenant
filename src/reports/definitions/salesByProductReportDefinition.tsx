@@ -14,17 +14,18 @@ import {
   reportSelectClass,
 } from '@/components/reports/ReportFilterCard'
 import { ReportSummaryCard, ReportSummaryRow } from '@/components/reports/ReportSummaryCard'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 const EXPORT_COLS: ExportColumn<SalesByProductRow>[] = [
   { key: 'category_name', label: 'Categoría' },
   { key: 'product_code', label: 'Código' },
   { key: 'product_name', label: 'Plato / producto' },
   { key: 'unit', label: 'Unidad', format: (v) => String(v || '—') },
-  { key: 'quantity_sold', label: 'Cantidad', format: (v) => Number(v).toFixed(3), excelNumber: true },
-  { key: 'lines_count', label: 'Líneas' },
-  { key: 'sales_count', label: 'Comprobantes' },
-  { key: 'total_amount', label: 'Total (S/)', format: (v) => Number(v).toFixed(2), excelNumber: true },
-  { key: 'avg_line_amount', label: 'Prom. línea', format: (v) => Number(v).toFixed(2), excelNumber: true },
+  { key: 'quantity_sold', label: 'Cantidad', format: (v) => formatNumber(v, { decimals: 3 }), excelNumber: true },
+  { key: 'lines_count', label: 'Líneas', format: (v) => formatCount(v), excelNumber: true },
+  { key: 'sales_count', label: 'Comprobantes', format: (v) => formatCount(v), excelNumber: true },
+  { key: 'total_amount', label: 'Total (S/)', format: (v) => formatNumber(v), excelNumber: true },
+  { key: 'avg_line_amount', label: 'Prom. línea', format: (v) => formatNumber(v), excelNumber: true },
 ]
 
 function PlatosVendidosFilters({ filters, onChange, catalogs, exportActions }: ReportFilterPanelProps) {
@@ -89,9 +90,9 @@ function PlatosVendidosSummary({
     <ReportSummaryRow desktopCols={5}>
       {[
         { label: 'Total vendido', value: formatSoles(s.total_amount) },
-        { label: 'Unidades', value: Number(s.total_quantity).toFixed(3) },
+        { label: 'Unidades', value: formatNumber(s.total_quantity, { decimals: 3 }) },
         { label: 'Líneas', value: String(s.line_items) },
-        { label: 'Comprobantes', value: String(s.distinct_sales) },
+        { label: 'Comprobantes', value: formatCount(s.distinct_sales) },
         { label: 'Platos distintos', value: String(s.products_count) },
       ].map((card) => (
         <ReportSummaryCard key={card.label} label={card.label} value={card.value} />

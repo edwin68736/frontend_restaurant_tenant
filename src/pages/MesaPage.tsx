@@ -116,6 +116,7 @@ import { REST_PAGE_MODAL_Z } from '@/utils/restaurantUiLayers'
 import { FIXED_OVERLAY_SAFE, MAX_H_PANEL_85 } from '@/utils/safeAreaClasses'
 import { useFlyToCart } from '@/hooks/useFlyToCart'
 import { checkoutErrorMessage } from '@/utils/networkErrors'
+import { formatQty } from '@/utils/formatNumber'
 
 export default function MesaPage() {
   const { canAccess, employeeType, restaurantPermissions, user: authUser } = useAuth()
@@ -1594,7 +1595,7 @@ export default function MesaPage() {
                           <li key={c.id} className="flex items-start justify-between gap-2 text-stone-600">
                             <span className="min-w-0">
                               <span className="font-medium text-stone-800">
-                                {c.quantity}x {c.product_name}
+                                {formatQty(c.quantity)}x {c.product_name}
                               </span>
                               {summary ? (
                                 <span className="block text-xs text-stone-500 mt-0.5">{summary}</span>
@@ -1762,7 +1763,7 @@ export default function MesaPage() {
                   {activeSessionOrders.flatMap((ord) =>
                     ord.comandas.map((c) => (
                       <tr key={c.id} className="border-b border-stone-100">
-                        <td className="py-2 text-center tabular-nums">{c.quantity}</td>
+                        <td className="py-2 text-center tabular-nums">{formatQty(c.quantity)}</td>
                         <td className="py-2 pr-2">
                           <div>{c.product_name}</div>
                           {formatModifierLines(parseStoredModifiers(c.modifiers_json)).map((line) => (
@@ -1783,7 +1784,7 @@ export default function MesaPage() {
                   )}
                   {cart.map((item, i) => (
                     <tr key={`cart-${cartLineKey(item, i)}`} className="border-b border-stone-100">
-                      <td className="py-2 text-center tabular-nums">{item.quantity}</td>
+                      <td className="py-2 text-center tabular-nums">{formatQty(item.quantity)}</td>
                       <td className="py-2 pr-2">
                         {cartLineLabel(item)}
                         {item.kind === 'catalog' &&
@@ -1884,7 +1885,7 @@ export default function MesaPage() {
                           <ComandaNoteEditor comanda={c} onUpdated={patchComandaNote} />
                         </td>
                         <td className="py-2 px-3 text-center font-semibold text-stone-800 align-top">
-                          {c.quantity}
+                          {formatQty(c.quantity)}
                         </td>
                       </tr>
                     ))}
@@ -1987,7 +1988,7 @@ export default function MesaPage() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
             <h3 className="font-bold text-stone-800 mb-2">Anular comanda</h3>
             <p className="text-sm text-stone-600 mb-4">
-              {anulComanda.product_name} x{anulComanda.quantity} —{' '}
+              {anulComanda.product_name} x{formatQty(anulComanda.quantity)} —{' '}
               {formatSoles(comandaLineTotal(anulComanda, taxRate, taxConfig))}
             </p>
             <p className="text-xs text-rest-700 mb-3">Se requiere el PIN de operaciones (Ajustes → Restaurante).</p>

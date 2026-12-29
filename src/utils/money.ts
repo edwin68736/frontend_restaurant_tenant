@@ -1,3 +1,4 @@
+import { formatNumber } from '@/utils/formatNumber'
 /** Precisión interna alineada con backend pkg/money (SUNAT / BD). */
 export const SUNAT_DECIMALS = 6
 export const DISPLAY_DECIMALS = 2
@@ -32,7 +33,12 @@ export function sumMoney(...values: number[]): number {
  * Ej: 96.99000000001 → "96.99", 12 → "12.00"
  */
 export function formatAmountDisplay(n: number): string {
-  return roundDisplay(n).toFixed(DISPLAY_DECIMALS)
+  return formatNumber(roundDisplay(n), { decimals: DISPLAY_DECIMALS })
+}
+
+/** Igual que formatAmountDisplay pero sin separador de miles: para el valor de un input. */
+export function formatAmountInput(n: number): string {
+  return formatNumber(roundDisplay(n), { decimals: DISPLAY_DECIMALS, grouping: false })
 }
 
 /**

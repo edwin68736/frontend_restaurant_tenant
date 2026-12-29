@@ -14,6 +14,7 @@ import {
 } from '@/utils/posCart'
 import { formatSoles } from '@/utils/format'
 import { formatModifierLines } from '@/utils/productModifiers'
+import { formatQty } from '@/utils/formatNumber'
 
 type Props = {
   line: PosCartLine
@@ -220,7 +221,7 @@ export function PosCartLineRow({
               </ul>
             )}
             <div className="text-xs text-stone-400 mt-0.5">
-              x{line.quantity} · {subtotalLabel}
+              x{formatQty(line.quantity)} · {subtotalLabel}
             </div>
           </div>
           <div className="flex items-center gap-1 shrink-0 self-start">
@@ -251,7 +252,7 @@ export function PosCartLineRow({
             {onQtySet ? (
               <CartQuantityInput quantity={line.quantity} onCommit={onQtySet} />
             ) : (
-              <span className="w-6 text-center font-medium tabular-nums">{line.quantity}</span>
+              <span className="w-6 text-center font-medium tabular-nums">{formatQty(line.quantity)}</span>
             )}
             <button
               type="button"

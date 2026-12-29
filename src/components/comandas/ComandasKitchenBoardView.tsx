@@ -22,6 +22,7 @@ import {
   tableFilterOptions,
   type KitchenSessionGroup,
 } from '@/utils/comandasKitchen'
+import { formatQty } from '@/utils/formatNumber'
 
 type OrderTab = 'all' | 'dine_in' | 'delivery' | 'takeaway'
 
@@ -385,7 +386,7 @@ function KitchenItemRow({
     <li className="px-2.5 py-2 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-stone-900 text-sm leading-tight">
-          <span className="text-rest-600 tabular-nums">{item.quantity}×</span> {item.product_name}
+          <span className="text-rest-600 tabular-nums">{formatQty(item.quantity)}×</span> {item.product_name}
         </p>
         <div className="flex flex-wrap gap-1.5 mt-0.5">
           {area && (

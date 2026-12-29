@@ -1,4 +1,5 @@
 import type { Supply, SupplyInput } from '@/services/supplies.service'
+import { formatNumber } from '@/utils/formatNumber'
 
 export type SupplyForm = {
   code: string
@@ -69,12 +70,12 @@ export function isLowStock(s: Pick<Supply, 'stock_total' | 'min_stock'>): boolea
 }
 
 export function formatQty(n: number): string {
-  return Number(n).toLocaleString('es-PE', { maximumFractionDigits: 3 })
+  return formatNumber(n, { decimals: 0, maxDecimals: 3 })
 }
 
 /** Costo por unidad base: entre 2 y 4 decimales (un gramo puede costar 0.0035). */
 export function formatCost(n: number): string {
-  return `S/ ${Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`
+  return `S/ ${formatNumber(n, { maxDecimals: 4 })}`
 }
 
 export function apiError(e: unknown, fallback: string): string {

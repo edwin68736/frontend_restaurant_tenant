@@ -1,3 +1,4 @@
+import { formatNumber } from '@/utils/formatNumber'
 export type ModifierOptionDraft = { name: string; extra_price: number }
 
 export function createEmptyOptionDraft(): ModifierOptionDraft {
@@ -54,5 +55,5 @@ export function formatModifierOptionsToText(options: ModifierOptionDraft[]): str
 
 export function formatOptionPriceLabel(extra_price?: number): string {
   const p = Number(extra_price) || 0
-  return p > 0 ? ` (+S/ ${p.toFixed(2)})` : ''
+  return p > 0 ? ` (+S/ ${formatNumber(p)})` : ''
 }

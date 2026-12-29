@@ -9,6 +9,7 @@ import { getTodayPeru } from '@/utils/datesPeru'
 import { useBranch } from '@/contexts/BranchContext'
 import { useInventoryAccess } from '@/hooks/useInventoryAccess'
 import { useReportCatalogs } from '@/reports/hooks/useReportCatalogs'
+import { formatQty } from '@/utils/formatNumber'
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const
 
@@ -34,7 +35,7 @@ function fmtMovementType(t: unknown): string {
 function entryQty(row: StockMovement): string {
   const t = String(row.type || '').toLowerCase()
   if (t === 'in' || t === 'adjustment_in') {
-    return Number(row.quantity).toLocaleString('es-PE', { maximumFractionDigits: 3 })
+    return formatQty(row.quantity, 3)
   }
   return ''
 }
@@ -42,7 +43,7 @@ function entryQty(row: StockMovement): string {
 function outQty(row: StockMovement): string {
   const t = String(row.type || '').toLowerCase()
   if (t === 'out' || t === 'adjustment_out') {
-    return Number(row.quantity).toLocaleString('es-PE', { maximumFractionDigits: 3 })
+    return formatQty(row.quantity, 3)
   }
   return ''
 }
@@ -76,7 +77,7 @@ const COLS: ExportColumn<Row>[] = [
     key: 'balance',
     label: 'Saldo',
     format: (v: unknown) =>
-      v != null ? Number(v).toLocaleString('es-PE', { maximumFractionDigits: 3 }) : '',
+      v != null ? formatQty(v, 3) : '',
   },
   { key: 'user_name', label: 'Usuario' },
   { key: 'notes', label: 'Observación' },

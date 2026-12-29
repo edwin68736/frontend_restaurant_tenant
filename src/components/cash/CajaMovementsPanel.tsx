@@ -13,6 +13,7 @@ import { exportTableToExcel } from '@/utils/exportExcel'
 import { formatSoles } from '@/utils/cashMovementChannels'
 import { paymentMethodDisplayLabel } from '@/utils/paymentMethodLabels'
 import { MovementsChannelTable } from '@/components/cash/MovementsChannelTable'
+import { formatCount } from '@/utils/formatNumber'
 
 const emptyBlock = (): MovementChannelBlock => ({
   data: [],
@@ -55,7 +56,7 @@ function ChannelSummaryCards({
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[
-          { label: 'Registros', value: String(s.total_rows) },
+          { label: 'Registros', value: formatCount(s.total_rows) },
           { label: 'Ingresos', value: formatSoles(s.sum_income), cls: 'text-green-700' },
           { label: 'Egresos', value: formatSoles(s.sum_expense), cls: 'text-red-600' },
           {
@@ -207,7 +208,7 @@ export function CajaMovementsPanel({
             ? 'Egreso'
             : r.type,
       payment_method: paymentLabel(r.payment_method),
-      amount: Number(r.amount).toFixed(2),
+      amount: Number(r.amount),
     }))
 
   const exportExcel = async () => {
@@ -221,7 +222,7 @@ export function CajaMovementsPanel({
         { key: 'doc_number', label: 'Referencia' },
         { key: 'user_name', label: 'Usuario' },
         { key: 'payment_method', label: 'Método' },
-        { key: 'amount', label: 'Monto' },
+        { key: 'amount', label: 'Monto', excelNumber: true },
       ]
       await exportTableToExcel(
         'Caja física (efectivo)',

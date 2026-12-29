@@ -14,6 +14,7 @@ import {
   validateOptionDrafts,
   type ModifierOptionDraft,
 } from '@/utils/modifierOptionText'
+import { formatNumber } from '@/utils/formatNumber'
 
 export default function ModificadoresPage() {
   const navigate = useNavigate()
@@ -183,7 +184,7 @@ export default function ModificadoresPage() {
                             <span className="font-medium text-stone-800">{o.name}</span>
                             <span className="text-rest-700 tabular-nums">
                               {Number(o.extra_price) > 0
-                                ? `+ S/ ${Number(o.extra_price).toFixed(2)}`
+                                ? `+ S/ ${formatNumber(o.extra_price)}`
                                 : '(sin cargo)'}
                             </span>
                           </li>

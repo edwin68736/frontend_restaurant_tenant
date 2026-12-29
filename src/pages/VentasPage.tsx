@@ -96,6 +96,7 @@ import {
   canShowXmlGenerated,
   canShowXmlSent,
 } from '@/constants/billingStatus'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 const ROW_DROPDOWN_ITEM =
   'flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-stone-700 hover:bg-stone-50 disabled:opacity-50'
@@ -1204,13 +1205,7 @@ export default function VentasPage() {
     setXmlViewerText(null)
   }
 
-  const formatMoney = (value: unknown) => `S/ ${Number(value ?? 0).toFixed(2)}`
-  const formatQty = (value: unknown) => {
-    const n = Number(value ?? 0)
-    if (Number.isNaN(n)) return '0'
-    const s = n.toFixed(3).replace(/\.?0+$/, '')
-    return s
-  }
+  const formatMoney = (value: unknown) => `S/ ${formatNumber(value)}`
   const saleNumber = (s: Sale) => formatSaleDocumentNumber(s)
   const itemLineTotal = (it: SaleItem) => Number(it.total ?? 0)
 
@@ -1687,7 +1682,7 @@ export default function VentasPage() {
                         )}
                         <td className="hidden md:table-cell px-2 sm:px-4 py-1.5 sm:py-3 text-stone-600">{s.contact_name ?? '—'}</td>
                         <td className="px-2 sm:px-4 py-1.5 sm:py-3 font-semibold text-stone-800 text-xs sm:text-sm whitespace-nowrap">
-                          S/ {Number(s.total).toFixed(2)}
+                          S/ {formatNumber(s.total)}
                           {s.status === 'cancelled' && (
                             <span className="ml-1 sm:ml-2 text-[9px] sm:text-[10px] font-semibold uppercase text-red-600">Anulada</span>
                           )}
@@ -2056,7 +2051,7 @@ export default function VentasPage() {
                               ))}
                               {it.code ? <div className="text-xs text-stone-500 font-mono">{it.code}</div> : null}
                             </td>
-                            <td className="px-4 py-2 text-right text-stone-700">{formatQty(it.quantity)}</td>
+                            <td className="px-4 py-2 text-right text-stone-700">{formatQty(it.quantity, 3)}</td>
                             <td className="px-4 py-2 text-right text-stone-700">{formatMoney(it.unit_price)}</td>
                             <td className="px-4 py-2 text-right text-stone-700">{formatMoney(it.subtotal)}</td>
                             <td className="px-4 py-2 text-right text-stone-700">{formatMoney(it.tax_amount)}</td>

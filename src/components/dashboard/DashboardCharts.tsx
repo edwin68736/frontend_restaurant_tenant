@@ -25,6 +25,7 @@ import { DashboardEmpty } from '@/components/dashboard/DashboardEmpty'
 import { CHART_COLORS, chartTooltipStyle } from '@/components/dashboard/chartTheme'
 import { formatSoles } from '@/utils/format'
 import { formatDisplayDate } from '@/utils/datesPeru'
+import { formatNumber, formatQty, formatCount } from '@/utils/formatNumber'
 
 export function StatusDonutChart({ rows }: { rows: DashboardStatusRow[] }) {
   if (!rows.length) return <DashboardEmpty />
@@ -83,11 +84,11 @@ export function CategoriesBarChart({ rows }: { rows: DashboardCategoryRow[] }) {
           textAnchor="end"
           height={70}
         />
-        <YAxis tick={{ fontSize: 11 }} />
+        <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => formatQty(v, 2)} />
         <Tooltip
           contentStyle={chartTooltipStyle}
           formatter={(v: number, name: string) =>
-            name === 'total_amount' ? formatSoles(v) : v.toLocaleString('es-PE')
+            name === 'total_amount' ? formatSoles(v) : formatQty(v, 3)
           }
         />
         <Legend />
@@ -155,7 +156,7 @@ export function TrendLineChart({ rows }: { rows: DashboardDayRow[] }) {
         <ResponsiveContainer width="100%" height={300}>
           <LineChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
             <XAxis dataKey="label" tick={{ fontSize: 10 }} minTickGap={24} />
-            <YAxis tick={{ fontSize: 11 }} />
+            <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => formatQty(v, 2)} />
             <Tooltip
               contentStyle={chartTooltipStyle}
               formatter={(v: number) => formatSoles(v)}
@@ -182,7 +183,7 @@ export function HourDemandChart({ rows }: { rows: DashboardHourRow[] }) {
     <ResponsiveContainer width="100%" height={280}>
       <BarChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={1} />
-        <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+        <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => formatQty(v, 2)} allowDecimals={false} />
         <Tooltip contentStyle={chartTooltipStyle} />
         <Bar dataKey="orders" name="Pedidos" fill="#0d9488" radius={[4, 4, 0, 0]} />
       </BarChart>
@@ -193,10 +194,10 @@ export function HourDemandChart({ rows }: { rows: DashboardHourRow[] }) {
 export function TablesSummaryCards({ summary }: { summary: DashboardTablesSummary }) {
   if (!summary.enabled) return null
   const cards = [
-    { label: 'Mesas ocupadas', value: summary.occupied, cls: 'border-amber-200 bg-amber-50 text-amber-800' },
-    { label: 'Mesas libres', value: summary.free, cls: 'border-green-200 bg-green-50 text-green-800' },
-    { label: 'Reservadas', value: summary.reserved, cls: 'border-sky-200 bg-sky-50 text-sky-800' },
-    { label: 'Total mesas', value: summary.total, cls: 'border-stone-200 bg-stone-50 text-stone-800' },
+    { label: 'Mesas ocupadas', value: formatCount(summary.occupied), cls: 'border-amber-200 bg-amber-50 text-amber-800' },
+    { label: 'Mesas libres', value: formatCount(summary.free), cls: 'border-green-200 bg-green-50 text-green-800' },
+    { label: 'Reservadas', value: formatCount(summary.reserved), cls: 'border-sky-200 bg-sky-50 text-sky-800' },
+    { label: 'Total mesas', value: formatCount(summary.total), cls: 'border-stone-200 bg-stone-50 text-stone-800' },
   ]
   return (
     <DashboardSection title="Resumen de mesas" subtitle="Estado actual de la sucursal">
@@ -241,10 +242,10 @@ export function TopProductsTable({
               <td className="py-2 pr-3 tabular-nums">{r.position}</td>
               <td className="py-2 pr-3 font-medium text-stone-800">{r.product_name}</td>
               <td className="py-2 pr-3 tabular-nums">
-                {r.quantity_sold.toLocaleString('es-PE', { maximumFractionDigits: 3 })}
+                {formatQty(r.quantity_sold, 3)}
               </td>
               <td className="py-2 pr-3 tabular-nums">{formatSoles(r.total_amount)}</td>
-              <td className="py-2 tabular-nums">{r.participation_pct.toFixed(1)}%</td>
+              <td className="py-2 tabular-nums">{formatNumber(r.participation_pct, { decimals: 1 })}%</td>
             </tr>
           ))}
         </tbody>

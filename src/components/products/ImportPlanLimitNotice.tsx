@@ -1,5 +1,6 @@
 import { AlertTriangle } from 'lucide-react'
 import type { PlanLimit } from '@/hooks/usePlanLimits'
+import { formatCount } from '@/utils/formatNumber'
 
 /**
  * Aviso del tope de productos del plan en la importación masiva.
@@ -27,7 +28,7 @@ export function ImportPlanLimitNotice({
     if (skipped <= 0) return null
     return (
       <Box>
-        <strong>{skipped}</strong> fila(s) NO se importaron porque tu plan llegó a su límite de <strong>{limit.max}</strong> productos.
+        <strong>{skipped}</strong> fila(s) NO se importaron porque tu plan llegó a su límite de <strong>{formatCount(limit.max)}</strong> productos.
         Para agregar más, mejora tu plan.
       </Box>
     )
@@ -37,7 +38,7 @@ export function ImportPlanLimitNotice({
     if (skipped <= 0) return null
     return (
       <Box>
-        Tu plan permite <strong>{limit.max}</strong> productos y ya tienes <strong>{limit.used}</strong>. De este Excel se importarán solo los
+        Tu plan permite <strong>{formatCount(limit.max)}</strong> productos y ya tienes <strong>{formatCount(limit.used)}</strong>. De este Excel se importarán solo los
         productos nuevos que caben y <strong>no más</strong>: <strong>{skipped}</strong> fila(s) se omitirán. Los productos que ya existen sí se
         actualizan.
       </Box>
@@ -47,7 +48,7 @@ export function ImportPlanLimitNotice({
   if (remaining === 0) {
     return (
       <Box>
-        Tu plan ya alcanzó su límite de <strong>{limit.max}</strong> productos ({limit.used}/{limit.max}). Podrás actualizar los productos
+        Tu plan ya alcanzó su límite de <strong>{formatCount(limit.max)}</strong> productos ({limit.used}/{limit.max}). Podrás actualizar los productos
         que ya existen, pero <strong>no se crearán productos nuevos</strong>.
       </Box>
     )
@@ -55,7 +56,7 @@ export function ImportPlanLimitNotice({
   if (candidates <= remaining) return null
   return (
     <Box>
-      Tu plan permite <strong>{limit.max}</strong> productos y ya tienes <strong>{limit.used}</strong>. Este Excel trae{' '}
+      Tu plan permite <strong>{formatCount(limit.max)}</strong> productos y ya tienes <strong>{formatCount(limit.used)}</strong>. Este Excel trae{' '}
       <strong>{candidates}</strong> fila(s) de productos: solo se importarán hasta <strong>{remaining}</strong> producto(s) nuevo(s) y{' '}
       <strong>no más</strong>; el resto se omitirá. Los productos que ya existen sí se actualizan.
     </Box>

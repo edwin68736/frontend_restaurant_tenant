@@ -33,6 +33,7 @@ import {
 import { AdvancedDone, AdvancedSummary } from '@/components/products/RestaurantAdvancedImportPanels'
 import { ImportPlanLimitNotice } from '@/components/products/ImportPlanLimitNotice'
 import { usePlanLimitsState } from '@/hooks/usePlanLimits'
+import { formatNumber, formatQty, formatCount } from '@/utils/formatNumber'
 
 type Props = {
   open: boolean
@@ -572,14 +573,14 @@ function ValidationSummary({ validation }: { validation: ImportValidationResult 
         <div>
           {ok ? (
             <p>
-              <strong>{validation.totalRows}</strong> fila(s) listas para importar. Pulsa &quot;Importar&quot; para
+              <strong>{formatCount(validation.totalRows)}</strong> fila(s) listas para importar. Pulsa &quot;Importar&quot; para
               guardarlas.
             </p>
           ) : (
             <p>
               {validation.totalRows > 0 && (
                 <>
-                  <strong>{validation.totalRows}</strong> fila(s) detectadas.{' '}
+                  <strong>{formatCount(validation.totalRows)}</strong> fila(s) detectadas.{' '}
                 </>
               )}
               <strong>{validation.errors.length}</strong> error(es). Corrige el Excel y vuelve a cargarlo.
@@ -640,11 +641,11 @@ function PreviewTable({ rows }: { rows: ParsedImportRow[] }) {
               <td className="px-2 py-1.5 text-stone-500">{r.rowNumber}</td>
               <td className="px-2 py-1.5">{r.nombre}</td>
               <td className="px-2 py-1.5 text-stone-600">{r.codigo || '—'}</td>
-              <td className="px-2 py-1.5 text-right">{r.precio_venta.toFixed(2)}</td>
+              <td className="px-2 py-1.5 text-right">{formatNumber(r.precio_venta)}</td>
               <td className="px-2 py-1.5">{r.categoria || '—'}</td>
               <td className="px-2 py-1.5">{r.area_preparacion || '—'}</td>
               <td className="px-2 py-1.5 text-center">{r.control_stock ? 'Sí' : 'No'}</td>
-              <td className="px-2 py-1.5 text-right">{r.stock_inicial > 0 ? r.stock_inicial : '—'}</td>
+              <td className="px-2 py-1.5 text-right">{r.stock_inicial > 0 ? formatQty(r.stock_inicial) : '—'}</td>
             </tr>
           ))}
         </tbody>

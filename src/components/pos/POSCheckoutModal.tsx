@@ -15,7 +15,7 @@ import { MoneyAmountInput } from '@/components/pos/MoneyAmountInput'
 import { formatMoney } from '@/utils/format'
 import {
   calcPaymentChange,
-  formatAmountDisplay,
+  formatAmountInput,
   isCashPaymentCode,
   nonCashOverpay,
   paidCoversTotal,
@@ -301,7 +301,7 @@ export function POSCheckoutModal({
     ? discountDraft
     : discountMode === 'percent'
       ? String(discountValue ?? 0)
-      : formatAmountDisplay(discountValue ?? 0)
+      : formatAmountInput(discountValue ?? 0)
 
   const handleDiscountFocus = () => {
     discountPrevRef.current = discountValue ?? 0

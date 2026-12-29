@@ -1,11 +1,12 @@
 import { Clock, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCashSession } from '@/contexts/CashSessionContext'
+import { formatNumber } from '@/utils/formatNumber'
 
 function formatSoles(amount: number): string {
   const n = Number(amount)
   if (!Number.isFinite(n)) return '0.00'
-  return n.toFixed(2)
+  return formatNumber(n)
 }
 
 function formatOpenedTime(iso: string | undefined): string {

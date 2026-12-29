@@ -9,6 +9,7 @@ import {
   reportSelectClass,
 } from '@/components/reports/ReportFilterCard'
 import { ReportSummaryCard, ReportSummaryRow } from '@/components/reports/ReportSummaryCard'
+import { formatNumber } from '@/utils/formatNumber'
 
 const PREP_AREAS = [
   { value: '', label: 'Todas' },
@@ -28,13 +29,13 @@ const COLS: ExportColumn<ProductReportRow>[] = [
   {
     key: 'sale_price',
     label: 'Precio venta',
-    format: (v) => Number(v).toFixed(2),
+    format: (v) => formatNumber(v),
     excelNumber: true,
   },
   {
     key: 'stock_total',
     label: 'Stock',
-    format: (v) => (v != null ? Number(v).toFixed(3) : '—'),
+    format: (v) => (v != null ? formatNumber(v, { decimals: 3 }) : '—'),
     excelNumber: true,
   },
   {

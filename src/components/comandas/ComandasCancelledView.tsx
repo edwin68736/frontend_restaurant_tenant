@@ -4,6 +4,7 @@ import { Ban } from 'lucide-react'
 import { restaurantService, type CancelledComanda } from '@/services/restaurant.service'
 import { formatSoles } from '@/utils/format'
 import { formatModifierLines, parseStoredModifiers } from '@/utils/productModifiers'
+import { formatQty } from '@/utils/formatNumber'
 
 const PER_PAGE = 50
 
@@ -157,7 +158,7 @@ export function ComandasCancelledView() {
                       ))}
                       {c.notes?.trim() ? <div className="text-xs text-amber-700 italic">Obs: {c.notes.trim()}</div> : null}
                     </td>
-                    <td className="px-3 py-2 text-center tabular-nums">{c.quantity}</td>
+                    <td className="px-3 py-2 text-center tabular-nums">{formatQty(c.quantity)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {formatSoles(Number(c.quantity) * Number(c.unit_price))}
                     </td>

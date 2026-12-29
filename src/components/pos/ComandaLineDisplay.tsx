@@ -2,6 +2,7 @@ import type { Comanda } from '@/services/restaurant.service'
 import { formatSoles } from '@/utils/format'
 import { sumMoney } from '@/utils/money'
 import { formatModifierLines, parseStoredModifiers } from '@/utils/productModifiers'
+import { formatQty } from '@/utils/formatNumber'
 
 type Props = {
   comanda: Comanda
@@ -17,7 +18,7 @@ export function ComandaLineDisplay({ comanda, showPrice = false }: Props) {
     <div className="text-sm">
       <div className="flex justify-between gap-2 font-medium text-stone-800">
         <span>
-          {comanda.quantity}x {comanda.product_name}
+          {formatQty(comanda.quantity)}x {comanda.product_name}
         </span>
         {showPrice ? (
           <span className="shrink-0 tabular-nums text-rest-600">
